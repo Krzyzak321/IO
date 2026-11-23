@@ -10,8 +10,8 @@ public class Zamowienie {
 	private Uzytkownik _klient;
 	private String _email;
 	private List<PozycjaZamowienia> _pozycje;
-	public Uzytkownik _unnamed_Uzytkownik_;
-	public Vector<PozycjaZamowienia> _unnamed_PozycjaZamowienia_ = new Vector<PozycjaZamowienia>();
+//	public Uzytkownik _unnamed_Uzytkownik_;
+//	public Vector<PozycjaZamowienia> _unnamed_PozycjaZamowienia_ = new Vector<PozycjaZamowienia>();
 
 	public Zamowienie() {
 		this._status = "NOWE";

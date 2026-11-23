@@ -9,8 +9,8 @@ public class Uzytkownik {
 	private String _rola;
 	private Uzytkownik _kozyk;
 	private Zamowienie[] _historiaZamowien;
-	public Vector<Zamowienie> _unnamed_Zamowienie_ = new Vector<Zamowienie>();
-	public Koszyk _unnamed_Koszyk_;
+//	public Vector<Zamowienie> _unnamed_Zamowienie_ = new Vector<Zamowienie>();
+//	public Koszyk _unnamed_Koszyk_;
 
 	public Uzytkownik() { }
 
