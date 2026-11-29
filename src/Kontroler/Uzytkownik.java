@@ -1,37 +1,34 @@
 package Kontroler;
 
-import java.util.Vector;
-
 public class Uzytkownik {
 	private int _id;
 	private String _login;
 	private String _haslo;
 	private String _rola;
-	private Uzytkownik _kozyk;
+	private Koszyk _koszyk;
 	private Zamowienie[] _historiaZamowien;
-//	public Vector<Zamowienie> _unnamed_Zamowienie_ = new Vector<Zamowienie>();
-//	public Koszyk _unnamed_Koszyk_;
 
-	public Uzytkownik() { }
-
-	public Uzytkownik(int aId, String aLogin, String aHaslo) {
-		this._id = aId;
-		this._login = aLogin;
-		this._haslo = aHaslo;
-		this._rola = "KLIENT";
+	public Uzytkownik() {
+		this._koszyk = new KoszykSklepu();
 		this._historiaZamowien = new Zamowienie[0];
 	}
-
-	public int getId() { return this._id; }
-	public void setId(int aId) { this._id = aId; }
-	public String getLogin() { return this._login; }
-	public void setLogin(String aLogin) { this._login = aLogin; }
-	public String getHaslo() { return this._haslo; }
-	public void setHaslo(String aHaslo) { this._haslo = aHaslo; }
-	public String getRola() { return this._rola; }
-	public void setRola(String aRola) { this._rola = aRola; }
-	public Uzytkownik getKozyk() { return this._kozyk; }
-	public void setKozyk(Uzytkownik aKozyk) { this._kozyk = aKozyk; }
-	public Zamowienie[] getHistoriaZamowien() { return this._historiaZamowien; }
-	public void setHistoriaZamowien(Zamowienie[] aHistoriaZamowien) { this._historiaZamowien = aHistoriaZamowien; }
+	public Uzytkownik(int id, String login, String haslo) {
+		this();
+		this._id = id;
+		this._login = login;
+		this._haslo = haslo;
+		this._rola = "KLIENT";
+	}
+	public int getId() { return _id; }
+	public void setId(int id) { _id = id; }
+	public String getLogin() { return _login; }
+	public void setLogin(String login) { _login = login; }
+	public String getHaslo() { return _haslo; }
+	public void setHaslo(String haslo) { _haslo = haslo; }
+	public String getRola() { return _rola; }
+	public void setRola(String rola) { _rola = rola; }
+	public Koszyk getKoszyk() { return _koszyk; }
+	public void setKoszyk(Koszyk koszyk) { _koszyk = koszyk; }
+	public Zamowienie[] getHistoriaZamowien() { return _historiaZamowien; }
+	public void setHistoriaZamowien(Zamowienie[] historia) { _historiaZamowien = historia == null ? new Zamowienie[0] : historia; }
 }
