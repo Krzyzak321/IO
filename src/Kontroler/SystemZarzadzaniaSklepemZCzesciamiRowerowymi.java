@@ -1,6 +1,5 @@
-public class SystemZarzadzaniaSklepemZCzesciamiRowerowymi {
+package Kontroler;
 
-	public void main(String[] aArgs) {
-		throw new UnsupportedOperationException();
-	}
+public class SystemZarzadzaniaSklepemZCzesciamiRowerowymi {
+	public static void main(String[] args) { Main.main(args); }
 }
