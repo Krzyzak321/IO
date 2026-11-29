@@ -7,32 +7,17 @@ public class Produkt {
 	private String _nazwa;
 	private double _cena;
 	private int _stanMagazynowy;
-	public Koszyk _unnamed_Koszyk_;
 	public Vector<PozycjaZamowienia> _unnamed_PozycjaZamowienia_ = new Vector<PozycjaZamowienia>();
 
-	public Produkt() {
+	public Produkt(int id, String nazwa, double cena, int ilosc) {
+		throw new UnsupportedOperationException();
 	}
-
-	public Produkt(int aId, String aNazwa, double aCena, int aIlosc) {
-		if (aCena < 0 || aIlosc < 0) throw new IllegalArgumentException("Cena i stan nie mogą być ujemne");
-		this._idProduktu = aId;
-		this._nazwa = aNazwa;
-		this._cena = aCena;
-		this._stanMagazynowy = aIlosc;
-	}
-
-	public int getIdProduktu() { return this._idProduktu; }
-	public void setIdProduktu(int aIdProduktu) { this._idProduktu = aIdProduktu; }
-	public String getNazwa() { return this._nazwa; }
-	public void setNazwa(String aNazwa) { this._nazwa = aNazwa; }
-	public double getCena() { return this._cena; }
-	public void setCena(double aCena) {
-		if (aCena < 0) throw new IllegalArgumentException("Cena nie może być ujemna");
-		this._cena = aCena;
-	}
-	public int getStanMagazynowy() { return this._stanMagazynowy; }
-	public void setStanMagazynowy(int aStanMagazynowy) {
-		if (aStanMagazynowy < 0) throw new IllegalArgumentException("Stan nie może być ujemny");
-		this._stanMagazynowy = aStanMagazynowy;
-	}
+	public int getIdProduktu() { throw new UnsupportedOperationException(); }
+	public void setIdProduktu(int id) { throw new UnsupportedOperationException(); }
+	public String getNazwa() { throw new UnsupportedOperationException(); }
+	public void setNazwa(String nazwa) { throw new UnsupportedOperationException(); }
+	public double getCena() { throw new UnsupportedOperationException(); }
+	public void setCena(double cena) { throw new UnsupportedOperationException(); }
+	public int getStanMagazynowy() { throw new UnsupportedOperationException(); }
+	public void setStanMagazynowy(int stan) { throw new UnsupportedOperationException(); }
 }

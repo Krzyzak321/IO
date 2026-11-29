@@ -1,13 +1,11 @@
 package Kontroler;
 
 public class KontrolerAdministratora extends KontrolerKlienta implements IKontrolerAdministratora {
-	private IProdukt produktAdmin;
-	private ObslugaProduktow obslugaProduktowAdmin;
-	public KontrolerAdministratora(IProdukt produkt, IZamowanie zamowienie, IKoszyk koszyk) { super(produkt,zamowienie,koszyk); this.produktAdmin=produkt; }
-	public KontrolerAdministratora(IProdukt produkt, Zamowienie zamowienie, IKoszyk koszyk) { super(produkt,zamowienie,koszyk); this.produktAdmin=produkt; }
-	public KontrolerAdministratora(ObslugaZamowien zamowienia, ObslugaProduktow produkty) { super(zamowienia,produkty); this.obslugaProduktowAdmin=produkty; this.produktAdmin=produkty==null?null:produkty.produkt; }
-	public void zarzadzajUzytkownikami() { System.out.println("Zarządzanie użytkownikami."); }
-	public void dodajProdukt() { if(produktAdmin==null)throw new IllegalStateException("Brak katalogu produktów"); produktAdmin.dodajProdukt("Nowy produkt",0.0); }
-	public void usunProdukt(int id) { if(produktAdmin!=null)produktAdmin.usunProdukt(id); }
-	public void zmienCeneProduktu(int id,double cena) { if(produktAdmin!=null)produktAdmin.zmienCene(id,cena); }
+	public KontrolerAdministratora(IProdukt produkt, IZamowanie zamowienie, IKoszyk koszyk) { super(produkt, zamowienie, koszyk); }
+	public KontrolerAdministratora(IProdukt produkt, Zamowienie zamowienie, IKoszyk koszyk) { super(produkt,zamowienie,koszyk); }
+	public KontrolerAdministratora(ObslugaZamowien zamowienia, ObslugaProduktow produkty) { super(zamowienia,produkty); }
+	public void zarzadzajUzytkownikami() { throw new UnsupportedOperationException(); }
+	public void dodajProdukt() { throw new UnsupportedOperationException(); }
+	public void usunProdukt(int id) { throw new UnsupportedOperationException(); }
+	public void zmienCeneProduktu(int id, double cena) { throw new UnsupportedOperationException(); }
 }

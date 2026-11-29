@@ -8,32 +8,19 @@ public class Zamowienie {
 	private String _status;
 	private Uzytkownik _klient;
 	private String _email;
-	private List<PozycjaZamowienia> _pozycje;
+	private List<PozycjaZamowienia> _pozycje = new ArrayList<PozycjaZamowienia>();
 
-	public Zamowienie() {
-		_status = "NOWE";
-		_pozycje = new ArrayList<PozycjaZamowienia>();
-	}
-	public int getId() { return _id; }
-	public void setId(int id) { _id = id; }
-	public String getStatus() { return _status; }
-	public void setStatus(String status) { _status = status; }
-	public Uzytkownik getKlient() { return _klient; }
-	public void setKlient(Uzytkownik klient) { _klient = klient; }
-	public String getEmail() { return _email; }
-	public void setEmail(String email) { _email = email; }
-	public void dodajPozycje(Produkt produkt) {
-		if (produkt == null) throw new IllegalArgumentException("Produkt nie może być pusty");
-		_pozycje.add(new PozycjaZamowienia(produkt, 1));
-	}
-	public void dodajPozycje(PozycjaZamowienia pozycja) {
-		if (pozycja == null) throw new IllegalArgumentException("Pozycja nie może być pusta");
-		_pozycje.add(pozycja);
-	}
-	public List<PozycjaZamowienia> getPozycje() { return _pozycje; }
-	public double obliczLacznaCene() {
-		double suma = 0;
-		for (PozycjaZamowienia p : _pozycje) suma += p.getCenaZakupu() * p.getIlosc();
-		return suma;
-	}
+	public Zamowienie() { throw new UnsupportedOperationException(); }
+	public int getId() { throw new UnsupportedOperationException(); }
+	public void setId(int id) { throw new UnsupportedOperationException(); }
+	public String getStatus() { throw new UnsupportedOperationException(); }
+	public void setStatus(String status) { throw new UnsupportedOperationException(); }
+	public Uzytkownik getKlient() { throw new UnsupportedOperationException(); }
+	public void setKlient(Uzytkownik klient) { throw new UnsupportedOperationException(); }
+	public String getEmail() { throw new UnsupportedOperationException(); }
+	public void setEmail(String email) { throw new UnsupportedOperationException(); }
+	public void dodajPozycje(Produkt produkt) { throw new UnsupportedOperationException(); }
+	public void dodajPozycje(PozycjaZamowienia pozycja) { throw new UnsupportedOperationException(); }
+	public List<PozycjaZamowienia> getPozycje() { throw new UnsupportedOperationException(); }
+	public double obliczLacznaCene() { throw new UnsupportedOperationException(); }
 }
