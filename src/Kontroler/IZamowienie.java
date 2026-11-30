@@ -1,8 +1,11 @@
 package Kontroler;
 
-/** Zachowanie dawnej nazwy interfejsu dla zgodności z istniejącym kodem. */
-public interface IZamowienie extends IZamowanie {
-	default int wez() { return wezId(); }
-	default void operation() { }
-	default double wezLacznaKwote() { return wezLacznaKwotee(); }
+public interface IZamowienie {
+	int zapiszZamowienie(Zamowienie zamowienie);
+	void zmienStatus(int id, String nowyStatus);
+	Zamowienie pobierzZamowienie(int id);
+	Zamowienie[] pobierzZamowieniaKlienta(int idKlienta);
+	int wezId();
+	String wezStatus();
+	double wezLacznaKwotee();
 }
