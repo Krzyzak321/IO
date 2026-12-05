@@ -1,0 +1,627 @@
+
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\DAO.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\DAO.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\DAO.java ===== 
+package Kontroler;
+
+public class DAO implements IDAO {
+	public DAO() { throw new UnsupportedOperationException(); }
+	public void zapiszProdukt(Produkt produkt) { throw new UnsupportedOperationException(); }
+	public Produkt pobierzProdukt(int id) { throw new UnsupportedOperationException(); }
+	public Produkt[] pobierzWszystkieProdukty() { throw new UnsupportedOperationException(); }
+	public void zaktualizujProdukt(Produkt produkt) { throw new UnsupportedOperationException(); }
+	public void usunProdukt(int id) { throw new UnsupportedOperationException(); }
+	public void zapiszZamowienie(Zamowienie zamowienie) { throw new UnsupportedOperationException(); }
+	public Zamowienie pobierzZamowienie(int id) { throw new UnsupportedOperationException(); }
+	public Zamowienie[] pobierzZamowieniaKlienta(int id) { throw new UnsupportedOperationException(); }
+	public void zaktualizujZamowienie(Zamowienie zamowienie) { throw new UnsupportedOperationException(); }
+	public void usunZamowienie(int id) { throw new UnsupportedOperationException(); }
+	public void zapiszKoszyk(Koszyk koszyk) { throw new UnsupportedOperationException(); }
+	public Koszyk pobierzKoszyk(int id) { throw new UnsupportedOperationException(); }
+	public void zaktualizujKoszyk(Koszyk koszyk) { throw new UnsupportedOperationException(); }
+	public void usunKoszyk(int id) { throw new UnsupportedOperationException(); }
+	public void zapiszUzytkownika(Uzytkownik uzytkownik) { throw new UnsupportedOperationException(); }
+	public Uzytkownik pobierzUzytkownika(String login) { throw new UnsupportedOperationException(); }
+	public void zaktualizujUzytkownika(Uzytkownik uzytkownik) { throw new UnsupportedOperationException(); }
+}
+
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\EncjaFasada.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\EncjaFasada.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\EncjaFasada.java ===== 
+package Kontroler;
+
+public class EncjaFasada implements IProdukt, IZamowienie, IKoszyk {
+	private IFabrykaEncji fabryka;
+	private IDAO dao;
+
+	public EncjaFasada(IDAO dao, IFabrykaEncji fabryka) { throw new UnsupportedOperationException(); }
+	public int zapiszZamowienie(Zamowienie z) { throw new UnsupportedOperationException(); }
+	public void zmienStatus(int id, String status) { throw new UnsupportedOperationException(); }
+	public Zamowienie pobierzZamowienie(int id) { throw new UnsupportedOperationException(); }
+	public Zamowienie[] pobierzZamowieniaKlienta(int id) { throw new UnsupportedOperationException(); }
+	public int wezId() { throw new UnsupportedOperationException(); }
+	public String wezStatus() { throw new UnsupportedOperationException(); }
+	public double wezLacznaKwotee() { throw new UnsupportedOperationException(); }
+	public void dodajProdukt(int id, int ilosc) { throw new UnsupportedOperationException(); }
+	public Produkt[] pobierzZawartosc() { throw new UnsupportedOperationException(); }
+	public void usunProdukt(int id) { throw new UnsupportedOperationException(); }
+	public void wyczysc() { throw new UnsupportedOperationException(); }
+	public double obliczLacznaCene() { throw new UnsupportedOperationException(); }
+	public Produkt[] pobierzWszystkie() { throw new UnsupportedOperationException(); }
+	public Produkt pobierzProdukt(int id) { throw new UnsupportedOperationException(); }
+	public boolean czyDostepny(int id, int ilosc) { throw new UnsupportedOperationException(); }
+	public void zmniejszStan(int id, int ilosc) { throw new UnsupportedOperationException(); }
+	public void dodajProdukt(String nazwa, double cena) { throw new UnsupportedOperationException(); }
+	public void zmienCene(int id, double cena) { throw new UnsupportedOperationException(); }
+	public void dodajStan(int id, int ilosc) { throw new UnsupportedOperationException(); }
+	public void usunStan(int id, int ilosc) { throw new UnsupportedOperationException(); }
+	public Produkt pobierzProduktZRabatem(int id, double rabat) { throw new UnsupportedOperationException(); }
+	public void usunProdukt() { throw new UnsupportedOperationException(); }
+	public int wez() { throw new UnsupportedOperationException(); }
+	public void operation() { throw new UnsupportedOperationException(); }
+	public double wezLacznaKwote() { throw new UnsupportedOperationException(); }
+}
+
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\FabrykaSklepu.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\FabrykaSklepu.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\FabrykaSklepu.java ===== 
+package Kontroler;
+
+public class FabrykaSklepu implements IFabrykaEncji {
+	public FabrykaSklepu() { throw new UnsupportedOperationException(); }
+	public Produkt utworzProdukt(String nazwa, double cena) { throw new UnsupportedOperationException(); }
+	public Zamowienie utworzZamowienie() { throw new UnsupportedOperationException(); }
+	public Uzytkownik utworzUzytkownika(String login, String haslo) { throw new UnsupportedOperationException(); }
+	public Koszyk utworzKoszyk() { throw new UnsupportedOperationException(); }
+	public PozycjaZamowienia utworzPozycjeZamowienia(Produkt produkt, int ilosc) { throw new UnsupportedOperationException(); }
+}
+
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\FiltrujPoCenie.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\FiltrujPoCenie.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\FiltrujPoCenie.java ===== 
+package Kontroler;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class FiltrujPoCenie implements IStrategiaFiltrowania {
+	public List<Produkt> filtruj(List<Produkt> produkty, String kryterium) {
+		List<Produkt> wynik = new ArrayList<Produkt>();
+		try {
+			double cena = Double.parseDouble(kryterium);
+			for (Produkt p : produkty) if (p.getCena() <= cena) wynik.add(p);
+		} catch (NumberFormatException e) { wynik.addAll(produkty); }
+		return wynik;
+	}
+}
+
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\FiltrujPoKategorii.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\FiltrujPoKategorii.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\FiltrujPoKategorii.java ===== 
+package Kontroler;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class FiltrujPoKategorii implements IStrategiaFiltrowania {
+	public List<Produkt> filtruj(List<Produkt> produkty, String kryterium) {
+		List<Produkt> wynik = new ArrayList<Produkt>();
+		for (Produkt p : produkty) if (kryterium == null || p.getNazwa().toLowerCase().contains(kryterium.toLowerCase())) wynik.add(p);
+		return wynik;
+	}
+}
+
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\FiltrujPoMarce.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\FiltrujPoMarce.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\FiltrujPoMarce.java ===== 
+package Kontroler;
+
+public class FiltrujPoMarce implements IStrategiaFiltrowania {
+	public java.util.List<Produkt> filtruj(java.util.List<Produkt> produkty, String kryterium) {
+		java.util.List<Produkt> wynik = new java.util.ArrayList<Produkt>();
+		for (Produkt p : produkty) if (kryterium == null || p.getNazwa().toLowerCase().contains(kryterium.toLowerCase())) wynik.add(p);
+		return wynik;
+	}
+}
+
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IDAO.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IDAO.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IDAO.java ===== 
+package Kontroler;
+
+public interface IDAO {
+	void zapiszProdukt(Produkt produkt);
+	Produkt pobierzProdukt(int id);
+	Produkt[] pobierzWszystkieProdukty();
+	void zaktualizujProdukt(Produkt produkt);
+	void usunProdukt(int id);
+	void zapiszZamowienie(Zamowienie zamowienie);
+	Zamowienie pobierzZamowienie(int id);
+	Zamowienie[] pobierzZamowieniaKlienta(int idKlienta);
+	void zaktualizujZamowienie(Zamowienie zamowienie);
+	void usunZamowienie(int idZamowienia);
+	void zapiszKoszyk(Koszyk koszyk);
+	Koszyk pobierzKoszyk(int id);
+	void zaktualizujKoszyk(Koszyk koszyk);
+	void usunKoszyk(int id);
+	void zapiszUzytkownika(Uzytkownik uzytkownik);
+	Uzytkownik pobierzUzytkownika(String login);
+	void zaktualizujUzytkownika(Uzytkownik uzytkownik);
+}
+
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IFabrykaEncji.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IFabrykaEncji.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IFabrykaEncji.java ===== 
+package Kontroler;
+
+public interface IFabrykaEncji {
+
+	public Produkt utworzProdukt(String aNazwa, double aCena);
+
+	public Zamowienie utworzZamowienie();
+
+	public Uzytkownik utworzUzytkownika(String aLogin, String aHaslo);
+
+	public Koszyk utworzKoszyk();
+
+	public PozycjaZamowienia utworzPozycjeZamowienia(Produkt aProdukt, int aIlosc);
+}
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IKontrolerAdministratora.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IKontrolerAdministratora.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IKontrolerAdministratora.java ===== 
+package Kontroler;
+
+public interface IKontrolerAdministratora extends IKontrolerKlienta {
+
+	public void zarzadzajUzytkownikami();
+
+	public void dodajProdukt();
+
+	public void usunProdukt(int aIdProduktu);
+
+	public void zmienCeneProduktu(int aIdProduktu, double aNowaCena);
+}
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IKontrolerGoscia.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IKontrolerGoscia.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IKontrolerGoscia.java ===== 
+package Kontroler;
+
+public interface IKontrolerGoscia {
+
+	public void zaloguj(String aLogin, String aHaslo);
+
+	public void zarejestruj();
+}
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IKontrolerKlienta.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IKontrolerKlienta.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IKontrolerKlienta.java ===== 
+package Kontroler;
+
+public interface IKontrolerKlienta extends IKontrolerGoscia {
+	void pobierzOferte();
+	void dodajDoKoszyka(int idProduktu, int ilosc);
+	void utworzZamowienie();
+	void anulujZamowienie(int idZamowienia);
+	boolean zaplac(String email);
+	void pobierzHistorieZamowien();
+	void zglosZwrot(int idZamowienia);
+	void zglosReklamacje(int idZamowienia);
+	void pobierzPotwierdzenie(int numerZamowienia);
+}
+
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IKontrolerKonta.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IKontrolerKonta.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IKontrolerKonta.java ===== 
+public interface IKontrolerKonta {
+}
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IKontrolerMagazyniera.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IKontrolerMagazyniera.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IKontrolerMagazyniera.java ===== 
+package Kontroler;
+
+public interface IKontrolerMagazyniera {
+
+	public void sprawdzStanMagazynowy();
+
+	public void sprawdzDostepnosc(int aIdProduktu);
+
+	public void dodajStan(int aIdProduktu, int aIlosc);
+
+	public void usunStan(int aIdProduktu, int aIlosc);
+}
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IKontrolerProduktow.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IKontrolerProduktow.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IKontrolerProduktow.java ===== 
+public interface IKontrolerProduktow {
+}
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IKoszyk.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IKoszyk.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IKoszyk.java ===== 
+package Kontroler;
+
+public interface IKoszyk {
+	void dodajProdukt(int idProduktu, int ilosc);
+	Produkt[] pobierzZawartosc();
+	void usunProdukt(int idProduktu);
+	void wyczysc();
+	double obliczLacznaCene();
+}
+
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IProdukt.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IProdukt.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IProdukt.java ===== 
+package Kontroler;
+
+public interface IProdukt {
+
+	public Produkt[] pobierzWszystkie();
+
+	public Produkt pobierzProdukt(int aId);
+
+	public boolean czyDostepny(int aId, int aIlosc);
+
+	public void zmniejszStan(int aId, int aIlosc);
+
+	public void dodajProdukt(String aNazwa, double aCena);
+
+	public void usunProdukt(int aId);
+
+	public void zmienCene(int aId, double aNowaCena);
+
+	public void dodajStan(int aId, int aIlosc);
+
+	public void usunStan(int aId, int aIlosc);
+}
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IStrategiaFiltrowania.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IStrategiaFiltrowania.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IStrategiaFiltrowania.java ===== 
+package Kontroler;
+
+import java.util.List;
+
+public interface IStrategiaFiltrowania {
+
+	public List<Produkt> filtruj(List<Produkt> aProdukty, String aKryterium);
+}
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IZamowanie.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IZamowanie.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IZamowanie.java ===== 
+package Kontroler;
+
+public interface IZamowanie {
+	int zapiszZamowienie(Zamowienie zamowienie);
+	void zmienStatus(int id, String nowyStatus);
+	Zamowienie pobierzZamowienie(int id);
+	Zamowienie[] pobierzZamowieniaKlienta(int idKlienta);
+	int wezId();
+	String wezStatus();
+	double wezLacznaKwotee();
+}
+
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IZamowienie.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IZamowienie.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\IZamowienie.java ===== 
+package Kontroler;
+
+/** Zachowanie dawnej nazwy interfejsu dla zgodności z istniejącym kodem. */
+public interface IZamowienie extends IZamowanie {
+	default int wez() { return wezId(); }
+	default void operation() { }
+	default double wezLacznaKwote() { return wezLacznaKwotee(); }
+}
+
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\KontrolerAdministratora.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\KontrolerAdministratora.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\KontrolerAdministratora.java ===== 
+package Kontroler;
+
+public class KontrolerAdministratora extends KontrolerKlienta implements IKontrolerAdministratora {
+	public KontrolerAdministratora(IProdukt produkt, IZamowanie zamowienie, IKoszyk koszyk) { super(produkt, (IZamowienie) zamowienie, koszyk); }
+	public KontrolerAdministratora(IProdukt produkt, Zamowienie zamowienie, IKoszyk koszyk) { super(produkt,zamowienie,koszyk); }
+	public KontrolerAdministratora(ObslugaZamowien zamowienia, ObslugaProduktow produkty) { super(zamowienia,produkty); }
+	public void zarzadzajUzytkownikami() { throw new UnsupportedOperationException(); }
+	public void dodajProdukt() { throw new UnsupportedOperationException(); }
+	public void usunProdukt(int id) { throw new UnsupportedOperationException(); }
+	public void zmienCeneProduktu(int id, double cena) { throw new UnsupportedOperationException(); }
+}
+
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\KontrolerGoscia.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\KontrolerGoscia.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\KontrolerGoscia.java ===== 
+package Kontroler;
+
+public class KontrolerGoscia implements IKontrolerGoscia {
+	private IProdukt produkt;
+	public IStrategiaFiltrowania strategia;
+	public KontrolerGoscia(IProdukt produkt) { throw new UnsupportedOperationException(); }
+	public void zarejestruj() { throw new UnsupportedOperationException(); }
+	public void zaloguj(String login, String haslo) { throw new UnsupportedOperationException(); }
+	public void przegladajOferte() { throw new UnsupportedOperationException(); }
+}
+
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\KontrolerKlienta.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\KontrolerKlienta.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\KontrolerKlienta.java ===== 
+package Kontroler;
+
+public class KontrolerKlienta implements IKontrolerKlienta {
+	private IProdukt produkt;
+	private Zamowienie zamowienie;
+	private IKoszyk koszyk;
+	private ObslugaZamowien obslugaZamowien;
+	private ObslugaProduktow obslugaProduktow;
+
+	public KontrolerKlienta(IProdukt produkt, IZamowienie zamowienie, IKoszyk koszyk) { throw new UnsupportedOperationException(); }
+	public KontrolerKlienta(IProdukt produkt, Zamowienie zamowienie, IKoszyk koszyk) { throw new UnsupportedOperationException(); }
+	public KontrolerKlienta(EncjaFasada fasada) { throw new UnsupportedOperationException(); }
+	public KontrolerKlienta(ObslugaZamowien zamowienia, ObslugaProduktow produkty) { throw new UnsupportedOperationException(); }
+	public void pobierzOferte() { throw new UnsupportedOperationException(); }
+	public void dodajDoKoszyka(int id, int ilosc) { throw new UnsupportedOperationException(); }
+	public void utworzZamowienie() { throw new UnsupportedOperationException(); }
+	public void anulujZamowienie(int id) { throw new UnsupportedOperationException(); }
+	public boolean zaplac(String email) { throw new UnsupportedOperationException(); }
+	public void pobierzHistorieZamowien() { throw new UnsupportedOperationException(); }
+	public void zglosZwrot(int id) { throw new UnsupportedOperationException(); }
+	public void zglosReklamacje(int id) { throw new UnsupportedOperationException(); }
+	public void pobierzPotwierdzenie(int id) { throw new UnsupportedOperationException(); }
+	public void zaloguj(String login, String haslo) { throw new UnsupportedOperationException(); }
+	public void zarejestruj() { throw new UnsupportedOperationException(); }
+	public void przegladajOferte() { throw new UnsupportedOperationException(); }
+	public void zlozZamowienie() { throw new UnsupportedOperationException(); }
+	public void wyswietlHistorie() { throw new UnsupportedOperationException(); }
+	public void wyswietlPotwierdzenie(int id) { throw new UnsupportedOperationException(); }
+}
+
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\KontrolerMagazyniera.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\KontrolerMagazyniera.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\KontrolerMagazyniera.java ===== 
+package Kontroler;
+
+public class KontrolerMagazyniera implements IKontrolerMagazyniera {
+	private IProdukt produkt;
+	public KontrolerMagazyniera(IProdukt produkt) { throw new UnsupportedOperationException(); }
+	public void sprawdzStanMagazynowy() { throw new UnsupportedOperationException(); }
+	public void sprawdzDostepnosc(int id) { throw new UnsupportedOperationException(); }
+	public void dodajStan(int id, int ilosc) { throw new UnsupportedOperationException(); }
+	public void usunStan(int id, int ilosc) { throw new UnsupportedOperationException(); }
+}
+
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\Koszyk.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\Koszyk.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\Koszyk.java ===== 
+package Kontroler;
+
+public class Koszyk implements IKoszyk {
+	private Produkt[] produkty;
+	private double wartosc;
+
+	public Koszyk() { throw new UnsupportedOperationException(); }
+	public Produkt[] getProdukty() { throw new UnsupportedOperationException(); }
+	public void setProdukty(Produkt[] produkty) { throw new UnsupportedOperationException(); }
+	public double getWartosc() { throw new UnsupportedOperationException(); }
+	public void setWartosc(double wartosc) { throw new UnsupportedOperationException(); }
+	public boolean czyPusty() { throw new UnsupportedOperationException(); }
+	public void dodajProdukt(int idProduktu, int ilosc) { throw new UnsupportedOperationException(); }
+	public void dodajProdukt(Produkt produkt, int ilosc) { throw new UnsupportedOperationException(); }
+	public Produkt[] pobierzZawartosc() { throw new UnsupportedOperationException(); }
+	public void usunProdukt(int idProduktu) { throw new UnsupportedOperationException(); }
+	public void wyczysc() { throw new UnsupportedOperationException(); }
+	public double obliczLacznaCene() { throw new UnsupportedOperationException(); }
+}
+
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\KoszykSklepu.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\KoszykSklepu.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\KoszykSklepu.java ===== 
+package Kontroler;
+
+public class KoszykSklepu extends Koszyk {
+	public KoszykSklepu() { throw new UnsupportedOperationException(); }
+	public KoszykSklepu(IProdukt katalog) { throw new UnsupportedOperationException(); }
+}
+
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\Main.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\Main.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\Main.java ===== 
+package Kontroler;
+
+public class Main {
+	public static void main(String[] args) {
+
+	}
+}
+
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\ObslugaMagazynu.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\ObslugaMagazynu.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\ObslugaMagazynu.java ===== 
+package Kontroler;
+
+public class ObslugaMagazynu {
+	public IProdukt _produkt;
+	public ObslugaMagazynu(IProdukt produkt) { throw new UnsupportedOperationException(); }
+	public void KontrolerMagazyniera(IProdukt produkt) { throw new UnsupportedOperationException(); }
+	public void sprawdzStanMagazynowy() { throw new UnsupportedOperationException(); }
+	public void sprawdzDostepnosc(int id) { throw new UnsupportedOperationException(); }
+	public void dodajStan(int id, int ilosc) { throw new UnsupportedOperationException(); }
+	public void usunStan(int id, int ilosc) { throw new UnsupportedOperationException(); }
+}
+
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\ObslugaProduktow.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\ObslugaProduktow.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\ObslugaProduktow.java ===== 
+package Kontroler;
+
+import java.util.List;
+
+public class ObslugaProduktow {
+	private IStrategiaFiltrowania strategia;
+	public IProdukt produkt;
+	public ObslugaProduktow(IProdukt produkt) { throw new UnsupportedOperationException(); }
+	public void dodajProdukt() { throw new UnsupportedOperationException(); }
+	public void usunProdukt(int id) { throw new UnsupportedOperationException(); }
+	public void zmienCeneProduktu(int id, double cena) { throw new UnsupportedOperationException(); }
+	public void pobierzOferte() { throw new UnsupportedOperationException(); }
+	public void przegladajOferte() { throw new UnsupportedOperationException(); }
+	public void ustawSposobFiltrowania(IStrategiaFiltrowania strategia) { throw new UnsupportedOperationException(); }
+	public List<Produkt> pobierzProdukty(String kryterium) { throw new UnsupportedOperationException(); }
+}
+
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\ObslugaZamowien.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\ObslugaZamowien.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\ObslugaZamowien.java ===== 
+package Kontroler;
+
+public class ObslugaZamowien {
+	private IKoszyk koszyk;
+	private IZamowanie zamowienie;
+	public ObslugaZamowien(IZamowanie zamowienie, IKoszyk koszyk) { throw new UnsupportedOperationException(); }
+	public void utworzZamowienie() { throw new UnsupportedOperationException(); }
+	public void zlozZamowienie() { throw new UnsupportedOperationException(); }
+	public void anulujZamowienie(int id) { throw new UnsupportedOperationException(); }
+	public void dodajDoKoszyka(int id, int ilosc) { throw new UnsupportedOperationException(); }
+	public void pobierzPotwierdzenie(int id) { throw new UnsupportedOperationException(); }
+	public void wyswietlPotwierdzenie(int id) { throw new UnsupportedOperationException(); }
+	public boolean zaplac(String email) { throw new UnsupportedOperationException(); }
+}
+
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\PozycjaZamowienia.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\PozycjaZamowienia.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\PozycjaZamowienia.java ===== 
+package Kontroler;
+
+public class PozycjaZamowienia {
+	private int _ilosc;
+	private double _cenaZakupu;
+	private Produkt _produkt;
+
+	public PozycjaZamowienia() { throw new UnsupportedOperationException(); }
+	public PozycjaZamowienia(Produkt produkt, int ilosc) { throw new UnsupportedOperationException(); }
+	public int getIlosc() { throw new UnsupportedOperationException(); }
+	public void setIlosc(int ilosc) { throw new UnsupportedOperationException(); }
+	public double getCenaZakupu() { throw new UnsupportedOperationException(); }
+	public void setCenaZakupu(double cena) { throw new UnsupportedOperationException(); }
+	public Produkt getProdukt() { throw new UnsupportedOperationException(); }
+	public void setProdukt(Produkt produkt) { throw new UnsupportedOperationException(); }
+	public void dodajProdukt(Produkt produkt) { throw new UnsupportedOperationException(); }
+	public void usunProdukt(Produkt produkt) { throw new UnsupportedOperationException(); }
+}
+
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\Produkt.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\Produkt.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\Produkt.java ===== 
+package Kontroler;
+
+import java.util.Vector;
+
+public class Produkt {
+	private int _idProduktu;
+	private String _nazwa;
+	private double _cena;
+	private int _stanMagazynowy;
+	public Vector<PozycjaZamowienia> _unnamed_PozycjaZamowienia_ = new Vector<PozycjaZamowienia>();
+
+	public Produkt(int id, String nazwa, double cena, int ilosc) {
+		throw new UnsupportedOperationException();
+	}
+	public int getIdProduktu() { throw new UnsupportedOperationException(); }
+	public void setIdProduktu(int id) { throw new UnsupportedOperationException(); }
+	public String getNazwa() { throw new UnsupportedOperationException(); }
+	public void setNazwa(String nazwa) { throw new UnsupportedOperationException(); }
+	public double getCena() { throw new UnsupportedOperationException(); }
+	public void setCena(double cena) { throw new UnsupportedOperationException(); }
+	public int getStanMagazynowy() { throw new UnsupportedOperationException(); }
+	public void setStanMagazynowy(int stan) { throw new UnsupportedOperationException(); }
+}
+
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\ProduktDekorator.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\ProduktDekorator.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\ProduktDekorator.java ===== 
+package Kontroler;
+
+public class ProduktDekorator extends Produkt {
+	protected Produkt _produkt;
+
+	public ProduktDekorator(int aId, String aNazwa, double aCena, int aIlosc) {
+		super(aId, aNazwa, aCena, aIlosc);
+	}
+}
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\ProduktZRabatem.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\ProduktZRabatem.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\ProduktZRabatem.java ===== 
+package Kontroler;
+
+public class ProduktZRabatem extends ProduktDekorator {
+	protected double _rabat;
+
+	public ProduktZRabatem(int aId, String aNazwa, double aCena, int aIlosc) {
+		super(aId, aNazwa, aCena, aIlosc);
+	}
+}
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\SystemZarzadzaniaSklepemZCzesciamiRowerowymi.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\SystemZarzadzaniaSklepemZCzesciamiRowerowymi.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\SystemZarzadzaniaSklepemZCzesciamiRowerowymi.java ===== 
+package Kontroler;
+
+public class SystemZarzadzaniaSklepemZCzesciamiRowerowymi {
+	public static void main(String[] args) { Main.main(args); }
+}
+
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\Uzytkownik.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\Uzytkownik.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\Uzytkownik.java ===== 
+package Kontroler;
+
+import java.util.Vector;
+
+public class Uzytkownik {
+	private int _id;
+	private String _login;
+	private String _haslo;
+	private String _rola;
+	private Koszyk _koszyk;
+	private Zamowienie[] _historiaZamowien;
+	public Vector<Zamowienie> _unnamed_Zamowienie_ = new Vector<Zamowienie>();
+
+	public Uzytkownik(int id, String login, String haslo) { throw new UnsupportedOperationException(); }
+	public int getId() { throw new UnsupportedOperationException(); }
+	public void setId(int id) { throw new UnsupportedOperationException(); }
+	public String getLogin() { throw new UnsupportedOperationException(); }
+	public void setLogin(String login) { throw new UnsupportedOperationException(); }
+	public String getHaslo() { throw new UnsupportedOperationException(); }
+	public void setHaslo(String haslo) { throw new UnsupportedOperationException(); }
+	public String getRola() { throw new UnsupportedOperationException(); }
+	public void setRola(String rola) { throw new UnsupportedOperationException(); }
+	public Koszyk getKoszyk() { throw new UnsupportedOperationException(); }
+	public void setKoszyk(Koszyk koszyk) { throw new UnsupportedOperationException(); }
+	public Zamowienie[] getHistoriaZamowien() { throw new UnsupportedOperationException(); }
+	public void setHistoriaZamowien(Zamowienie[] historia) { throw new UnsupportedOperationException(); }
+}
+
+C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler>(echo.   & echo // ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\Zamowienie.java =====   & type "C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\Zamowienie.java" ) 
+ 
+// ===== C:\Users\Syzyf\IdeaProjects\IO\src\Kontroler\Zamowienie.java ===== 
+package Kontroler;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class Zamowienie {
+	private int _id;
+	private String _status;
+	private Uzytkownik _klient;
+	private String _email;
+	private List<PozycjaZamowienia> _pozycje = new ArrayList<PozycjaZamowienia>();
+
+	public Zamowienie() { throw new UnsupportedOperationException(); }
+	public int getId() { throw new UnsupportedOperationException(); }
+	public void setId(int id) { throw new UnsupportedOperationException(); }
+	public String getStatus() { throw new UnsupportedOperationException(); }
+	public void setStatus(String status) { throw new UnsupportedOperationException(); }
+	public Uzytkownik getKlient() { throw new UnsupportedOperationException(); }
+	public void setKlient(Uzytkownik klient) { throw new UnsupportedOperationException(); }
+	public String getEmail() { throw new UnsupportedOperationException(); }
+	public void setEmail(String email) { throw new UnsupportedOperationException(); }
+	public void dodajPozycje(Produkt produkt) { throw new UnsupportedOperationException(); }
+	public void dodajPozycje(PozycjaZamowienia pozycja) { throw new UnsupportedOperationException(); }
+	public List<PozycjaZamowienia> getPozycje() { throw new UnsupportedOperationException(); }
+	public double obliczLacznaCene() { throw new UnsupportedOperationException(); }
+}
