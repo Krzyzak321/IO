@@ -9,15 +9,6 @@ public class KontrolerAdministratora extends KontrolerKlienta implements IKontro
     private IProdukt produktAdmin;
     private ObslugaProduktow obslugaProduktowAdmin;
 
-    public KontrolerAdministratora(IProdukt produkt, IZamowienie zamowienie, IKoszyk koszyk) {
-        super(produkt, zamowienie, koszyk);
-        this.produktAdmin = produkt;
-    }
-
-    public KontrolerAdministratora(IProdukt produkt, Zamowienie zamowienie, IKoszyk koszyk) {
-        super(produkt, zamowienie, koszyk);
-        this.produktAdmin = produkt;
-    }
 
     public KontrolerAdministratora(ObslugaZamowien zamowienia, ObslugaProduktow produkty) {
         super(zamowienia, produkty);
