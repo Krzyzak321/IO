@@ -4,8 +4,6 @@ import Model.*;
 
 public class SystemZarzadzaniaSklepemZCzesciamiRowerowymi {
     public static void main(String[] args) {
-        System.out.println("=== Test przypadku użycia: utworzenie zamówienia ===");
-
         IDAO dao = new DAO();
         IFabrykaEncji fabryka = new FabrykaSklepu();
         EncjaFasada model = new EncjaFasada(dao, fabryka);
@@ -15,15 +13,19 @@ public class SystemZarzadzaniaSklepemZCzesciamiRowerowymi {
         dao.zapiszProdukt(produkt);
         Uzytkownik klient = fabryka.utworzUzytkownika("jan_kowalski", "haslo123");
 
-        KontrolerKlienta kontroler = new KontrolerKlienta(model);
+        // Bramka jest wyłącznie symulatorem testowym, a nie prawdziwym PayU.
+        IPayu payU = new TestowaBramkaPayU(true);
+        KontrolerKlienta kontroler = new KontrolerKlienta(model, fabryka, payU);
         kontroler.setKlient(klient);
         kontroler.pobierzOferte();
         kontroler.dodajDoKoszyka(produkt.getIdProduktu(), 2);
-        System.out.println("Wartość koszyka: " + model.obliczLacznaCene() + " zł");
+        System.out.println("Wartość koszyka: " + model.getKoszyk().obliczLacznaCene() + " zł");
 
         kontroler.utworzZamowienie();
+        boolean oplacone = kontroler.zaplac("klient@example.com");
+        System.out.println("Płatność zakończona: " + oplacone);
         kontroler.pobierzPotwierdzenie(model.wezId());
-        System.out.println("Pozostały stan produktu: " + model.pobierzProdukt(produkt.getIdProduktu()).getStanMagazynowy());
-        System.out.println("=== Koniec przypadku użycia ===");
+        System.out.println("Pozostały stan produktu: "
+                + model.pobierzProdukt(produkt.getIdProduktu()).getStanMagazynowy());
     }
 }

@@ -1,84 +1,105 @@
 package Kontroler;
 
 import Model.*;
-import java.util.LinkedHashMap;
-import java.util.Map;
 
-/** Koordynuje tworzenie zamówienia z produktów znajdujących się w koszyku. */
+/** Koordynuje koszyk, magazyn, zamówienie i bramkę płatniczą. */
 public class ObslugaZamowien {
+    private static final int MAKSYMALNA_LICZBA_PROB_PLATNOSCI = 3;
+
     private final IKoszyk koszyk;
     private final IZamowienie zamowienie;
-    private final IProdukt produkt;
+    private final IProdukt produkty;
+    private final IFabrykaEncji fabryka;
+    private final IPayu payU;
     private Uzytkownik klient;
-    private int ostatnieZamowienie;
+    private int ostatnieIdZamowienia;
+    private int liczbaProbPlatnosci;
 
-    public ObslugaZamowien(IZamowienie zamowienie, IKoszyk koszyk) {
-        if (zamowienie == null || koszyk == null) {
-            throw new IllegalArgumentException("Zamówienie i koszyk są wymagane");
+    public ObslugaZamowien(IZamowienie zamowienie, IKoszyk koszyk,
+                           IProdukt produkty, IFabrykaEncji fabryka, IPayu payU) {
+        if (zamowienie == null || koszyk == null || produkty == null || fabryka == null || payU == null) {
+            throw new IllegalArgumentException("Wszystkie zależności obsługi zamówień są wymagane");
         }
         this.zamowienie = zamowienie;
         this.koszyk = koszyk;
-        this.produkt = zamowienie instanceof IProdukt ? (IProdukt) zamowienie : null;
+        this.produkty = produkty;
+        this.fabryka = fabryka;
+        this.payU = payU;
     }
 
     public void setKlient(Uzytkownik klient) {
         this.klient = klient;
     }
 
-    /**
-     * Tworzy zamówienie z całej zawartości koszyka. Ilości weryfikowane są
-     * przed zmianą magazynu, a koszyk czyszczony jest dopiero po zapisie.
-     */
+    /** Zapisuje zamówienie, rezerwuje dostępny stan i czyści koszyk po zapisie. */
     public synchronized void utworzZamowienie() {
         Produkt[] zawartosc = koszyk.pobierzZawartosc();
         if (zawartosc == null || zawartosc.length == 0) {
             throw new IllegalStateException("Nie można utworzyć zamówienia z pustego koszyka");
         }
-        if (produkt == null) {
-            throw new IllegalStateException("Brak dostępu do katalogu i magazynu produktów");
-        }
 
-        Map<Integer, Produkt> produkty = new LinkedHashMap<Integer, Produkt>();
-        Map<Integer, Integer> ilosci = new LinkedHashMap<Integer, Integer>();
-        for (Produkt pozycja : zawartosc) {
-            if (pozycja == null) throw new IllegalStateException("Koszyk zawiera pustą pozycję");
-            int id = pozycja.getIdProduktu();
-            produkty.put(id, pozycja);
-            Integer obecnaIlosc = ilosci.get(id);
-            ilosci.put(id, obecnaIlosc == null ? 1 : obecnaIlosc + 1);
-        }
-
-        for (Map.Entry<Integer, Integer> pozycja : ilosci.entrySet()) {
-            if (!produkt.czyDostepny(pozycja.getKey(), pozycja.getValue())) {
-                throw new IllegalStateException("Brak wystarczającego stanu produktu o ID " + pozycja.getKey());
+        // Koszyk zawiera jeden obiekt Produkt na sztukę. Zliczamy duplikaty bez map.
+        for (int i = 0; i < zawartosc.length; i++) {
+            Produkt p = zawartosc[i];
+            if (p == null) throw new IllegalStateException("Koszyk zawiera pustą pozycję");
+            if (maWczesniejszyProdukt(zawartosc, i, p.getIdProduktu())) continue;
+            int ilosc = policzSztuki(zawartosc, p.getIdProduktu());
+            if (!produkty.czyDostepny(p.getIdProduktu(), ilosc)) {
+                throw new IllegalStateException("Brak wystarczającego stanu produktu o ID " + p.getIdProduktu());
             }
         }
 
-        Zamowienie noweZamowienie = new Zamowienie();
+        Zamowienie noweZamowienie = fabryka.utworzZamowienie();
         noweZamowienie.setKlient(klient);
-        for (Map.Entry<Integer, Integer> pozycja : ilosci.entrySet()) {
-            noweZamowienie.dodajPozycje(new PozycjaZamowienia(
-                    produkty.get(pozycja.getKey()), pozycja.getValue()));
+        for (int i = 0; i < zawartosc.length; i++) {
+            Produkt p = zawartosc[i];
+            if (!maWczesniejszyProdukt(zawartosc, i, p.getIdProduktu())) {
+                noweZamowienie.dodajPozycje(
+                        fabryka.utworzPozycjeZamowienia(p, policzSztuki(zawartosc, p.getIdProduktu())));
+            }
         }
 
-        Map<Integer, Integer> zmniejszoneStany = new LinkedHashMap<Integer, Integer>();
+        // Zapamiętujemy zmiany w tablicach równoległych, aby wycofać je,
+        // jeśli zapis zamówienia lub aktualizacja magazynu się nie powiedzie.
+        int[] idZmniejszonychProduktow = new int[zawartosc.length];
+        int[] zmniejszoneIlosci = new int[zawartosc.length];
+        int liczbaZmian = 0;
         try {
-            for (Map.Entry<Integer, Integer> pozycja : ilosci.entrySet()) {
-                produkt.zmniejszStan(pozycja.getKey(), pozycja.getValue());
-                zmniejszoneStany.put(pozycja.getKey(), pozycja.getValue());
+            for (int i = 0; i < zawartosc.length; i++) {
+                Produkt p = zawartosc[i];
+                if (maWczesniejszyProdukt(zawartosc, i, p.getIdProduktu())) continue;
+                int ilosc = policzSztuki(zawartosc, p.getIdProduktu());
+                produkty.zmniejszStan(p.getIdProduktu(), ilosc);
+                idZmniejszonychProduktow[liczbaZmian] = p.getIdProduktu();
+                zmniejszoneIlosci[liczbaZmian] = ilosc;
+                liczbaZmian++;
             }
-            ostatnieZamowienie = zamowienie.zapiszZamowienie(noweZamowienie);
+            ostatnieIdZamowienia = zamowienie.zapiszZamowienie(noweZamowienie);
         } catch (RuntimeException e) {
-            for (Map.Entry<Integer, Integer> zmiana : zmniejszoneStany.entrySet()) {
-                produkt.dodajStan(zmiana.getKey(), zmiana.getValue());
+            for (int i = liczbaZmian - 1; i >= 0; i--) {
+                produkty.dodajStan(idZmniejszonychProduktow[i], zmniejszoneIlosci[i]);
             }
             throw e;
         }
 
+        liczbaProbPlatnosci = 0;
         koszyk.wyczysc();
     }
 
-    public void zlozZamowienie() { utworzZamowienie(); }
+    private boolean maWczesniejszyProdukt(Produkt[] zawartosc, int indeks, int idProduktu) {
+        for (int i = 0; i < indeks; i++) {
+            if (zawartosc[i] != null && zawartosc[i].getIdProduktu() == idProduktu) return true;
+        }
+        return false;
+    }
+
+    private int policzSztuki(Produkt[] zawartosc, int idProduktu) {
+        int licznik = 0;
+        for (Produkt p : zawartosc) {
+            if (p != null && p.getIdProduktu() == idProduktu) licznik++;
+        }
+        return licznik;
+    }
 
     public void anulujZamowienie(int id) {
         zamowienie.zmienStatus(id, "ANULOWANE");
@@ -88,7 +109,7 @@ public class ObslugaZamowien {
         koszyk.dodajProdukt(idProduktu, ilosc);
     }
 
-    public void pobierzPotwierdzenie(int id) {
+    public void wyswietlPotwierdzenie(int id) {
         Zamowienie znalezione = zamowienie.pobierzZamowienie(id);
         if (znalezione == null) {
             System.out.println("Nie znaleziono zamówienia nr " + id);
@@ -99,14 +120,43 @@ public class ObslugaZamowien {
         }
     }
 
-    public void wyswietlPotwierdzenie(int id) { pobierzPotwierdzenie(id); }
+    /**
+     * Jedna metoda realizuje pojedynczą próbę płatności. UI może pozwolić
+     * ponowić ją maksymalnie trzy razy; po trzecim niepowodzeniu zamówienie
+     * jest anulowane, stan wraca do magazynu, a pozycje wracają do koszyka.
+     */
+    public synchronized boolean zaplac(String email) {
+        if (ostatnieIdZamowienia <= 0) return false;
+        Zamowienie aktualne = zamowienie.pobierzZamowienie(ostatnieIdZamowienia);
+        if (aktualne == null || "OPŁACONE".equals(aktualne.getStatus())
+                || "ANULOWANE".equals(aktualne.getStatus())) return false;
 
-    public boolean zaplac(String email) {
-        if (email == null || !email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) return false;
-        if (ostatnieZamowienie <= 0) return false;
-        zamowienie.zmienStatus(ostatnieZamowienie, "OPŁACONE");
-        return true;
+        liczbaProbPlatnosci++;
+        boolean poprawnyEmail = email != null
+                && email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
+        boolean sukces = false;
+        if (poprawnyEmail) {
+            try {
+                sukces = payU.dokonajPlatnosci(aktualne.getId(), aktualne.obliczLacznaCene(), email);
+            } catch (RuntimeException e) {
+                sukces = false;
+            }
+        }
+
+        if (sukces) {
+            aktualne.setEmail(email);
+            zamowienie.zmienStatus(aktualne.getId(), "OPŁACONE");
+            return true;
+        }
+
+        if (liczbaProbPlatnosci >= MAKSYMALNA_LICZBA_PROB_PLATNOSCI) {
+            for (PozycjaZamowienia pozycja : aktualne.getPozycje()) {
+                Produkt p = pozycja.getProdukt();
+                produkty.dodajStan(p.getIdProduktu(), pozycja.getIlosc());
+                koszyk.dodajProdukt(p.getIdProduktu(), pozycja.getIlosc());
+            }
+            zamowienie.zmienStatus(aktualne.getId(), "ANULOWANE");
+        }
+        return false;
     }
-
-    public int getOstatnieZamowienie() { return ostatnieZamowienie; }
 }

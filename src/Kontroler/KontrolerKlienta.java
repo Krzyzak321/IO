@@ -3,96 +3,83 @@ package Kontroler;
 import Model.*;
 
 public class KontrolerKlienta implements IKontrolerKlienta {
-    private IProdukt produkt;
-    private Zamowienie zamowienie;
-    private IKoszyk koszyk;
-    private IZamowienie uslugaZamowien;
-    private ObslugaZamowien obslugaZamowien;
-    private ObslugaProduktow obslugaProduktow;
+    private final IProdukt produkt;
+    private final IZamowienie zamowienie;
+    private final IKoszyk koszyk;
+    private final ObslugaZamowien obslugaZamowien;
+    private final ObslugaProduktow obslugaProduktow;
     private Uzytkownik klient;
 
-    public KontrolerKlienta(IProdukt produkt, IZamowienie zamowienie, IKoszyk koszyk) {
-        if (produkt == null || zamowienie == null || koszyk == null) throw new IllegalArgumentException("Zależności kontrolera są wymagane");
-        this.produkt = produkt;
-        this.uslugaZamowien = zamowienie;
-        this.koszyk = koszyk;
-        this.obslugaZamowien = new ObslugaZamowien(zamowienie, koszyk);
-        this.obslugaProduktow = new ObslugaProduktow(produkt);
-    }
-
-    public KontrolerKlienta(IProdukt produkt, Zamowienie zamowienie, IKoszyk koszyk) {
-        if (produkt == null || koszyk == null) throw new IllegalArgumentException("Zależności kontrolera są wymagane");
+    public KontrolerKlienta(IProdukt produkt, IZamowienie zamowienie, IKoszyk koszyk,
+                            IFabrykaEncji fabryka, IPayu payU) {
+        if (produkt == null || zamowienie == null || koszyk == null || fabryka == null || payU == null) {
+            throw new IllegalArgumentException("Zależności kontrolera są wymagane");
+        }
         this.produkt = produkt;
         this.zamowienie = zamowienie;
         this.koszyk = koszyk;
-        if (produkt instanceof IZamowienie) {
-            this.uslugaZamowien = (IZamowienie) produkt;
-            this.obslugaZamowien = new ObslugaZamowien(this.uslugaZamowien, koszyk);
-        }
+        this.obslugaZamowien = new ObslugaZamowien(zamowienie, koszyk, produkt, fabryka, payU);
         this.obslugaProduktow = new ObslugaProduktow(produkt);
     }
 
-    public KontrolerKlienta(EncjaFasada fasada) {
-        this((IProdukt) fasada, (IZamowienie) fasada, (IKoszyk) fasada);
+    public KontrolerKlienta(EncjaFasada fasada, IFabrykaEncji fabryka, IPayu payU) {
+        this(fasada, fasada, fasada.getKoszyk(), fabryka, payU);
     }
 
-    public KontrolerKlienta(ObslugaZamowien obsluga, ObslugaProduktow produkty) {
-        if (obsluga == null || produkty == null) throw new IllegalArgumentException("Obsługa zamówień i produktów jest wymagana");
-        this.obslugaZamowien = obsluga;
-        this.obslugaProduktow = produkty;
-        this.produkt = produkty.produkt;
+    public KontrolerKlienta(ObslugaZamowien obslugaZamowien, ObslugaProduktow obslugaProduktow) {
+        if (obslugaZamowien == null || obslugaProduktow == null) {
+            throw new IllegalArgumentException("Obsługa zamówień i produktów jest wymagana");
+        }
+        this.obslugaZamowien = obslugaZamowien;
+        this.obslugaProduktow = obslugaProduktow;
+        this.produkt = obslugaProduktow.produkt;
+        this.zamowienie = null;
+        this.koszyk = null;
     }
 
     public void setKlient(Uzytkownik klient) {
         this.klient = klient;
-        if (obslugaZamowien != null) obslugaZamowien.setKlient(klient);
+        obslugaZamowien.setKlient(klient);
     }
 
-    public void pobierzOferte() {
-        if (obslugaProduktow != null) obslugaProduktow.pobierzOferte();
-    }
+    public void pobierzOferte() { obslugaProduktow.pobierzOferte(); }
 
-    public void dodajDoKoszyka(int id, int ilosc) {
-        if (obslugaZamowien == null) throw new IllegalStateException("Brak obsługi koszyka");
-        obslugaZamowien.dodajDoKoszyka(id, ilosc);
+    public void dodajDoKoszyka(int idProduktu, int ilosc) {
+        obslugaZamowien.dodajDoKoszyka(idProduktu, ilosc);
     }
 
     public void utworzZamowienie() {
-        if (obslugaZamowien == null) throw new IllegalStateException("Brak obsługi zamówień");
         obslugaZamowien.setKlient(klient);
         obslugaZamowien.utworzZamowienie();
     }
 
-    public void anulujZamowienie(int id) {
-        if (uslugaZamowien == null) throw new IllegalStateException("Brak obsługi zamówień");
-        uslugaZamowien.zmienStatus(id, "ANULOWANE");
+    public void anulujZamowienie(int idZamowienia) {
+        obslugaZamowien.anulujZamowienie(idZamowienia);
     }
 
-    public boolean zaplac(String email) {
-        return obslugaZamowien != null && obslugaZamowien.zaplac(email);
-    }
+    public boolean zaplac(String email) { return obslugaZamowien.zaplac(email); }
 
     public void pobierzHistorieZamowien() {
-        if (klient == null || uslugaZamowien == null) {
-            System.out.println("Zaloguj się, aby zobaczyć historię.");
+        if (klient == null || zamowienie == null) {
+            System.out.println("Zaloguj się, aby zobaczyć historię zamówień.");
             return;
         }
-        for (Zamowienie z : uslugaZamowien.pobierzZamowieniaKlienta(klient.getId())) {
+        for (Zamowienie z : zamowienie.pobierzZamowieniaKlienta(klient.getId())) {
             System.out.println(z.getId() + " - " + z.getStatus());
         }
     }
 
-    public void zglosZwrot(int id) {
-        if (uslugaZamowien != null) uslugaZamowien.zmienStatus(id, "ZWROT");
+    public void zglosZwrot(int idZamowienia) {
+        obslugaZamowien.anulujZamowienie(idZamowienia);
     }
 
-    public void zglosReklamacje(int id) {
-        if (uslugaZamowien != null) uslugaZamowien.zmienStatus(id, "REKLAMACJA");
+    public void zglosReklamacje(int idZamowienia) {
+        // Zgłoszenia reklamacji wymagają osobnego modelu; nie zmieniamy statusu zamówienia na skróty.
+        throw new UnsupportedOperationException("Obsługa reklamacji nie należy do PU05");
     }
 
-    public void pobierzPotwierdzenie(int id) {
-        if (obslugaZamowien == null) throw new IllegalStateException("Brak obsługi zamówień");
-        obslugaZamowien.pobierzPotwierdzenie(id);
+    public void pobierzPotwierdzenie(int numerZamowienia) {
+        obslugaZamowien.wyswietlPotwierdzenie(numerZamowienia);
     }
 
     public void zaloguj(String login, String haslo) {
@@ -103,12 +90,6 @@ public class KontrolerKlienta implements IKontrolerKlienta {
     }
 
     public void zarejestruj() {
-        System.out.println("Rejestracja wymaga podania danych użytkownika.");
+        System.out.println("Rejestracja wymaga danych użytkownika.");
     }
-
-    // Aliasów używa starszy kod; właściwe operacje mają nazwy z diagramu.
-    public void przegladajOferte() { pobierzOferte(); }
-    public void zlozZamowienie() { utworzZamowienie(); }
-    public void wyswietlHistorie() { pobierzHistorieZamowien(); }
-    public void wyswietlPotwierdzenie(int id) { pobierzPotwierdzenie(id); }
 }
