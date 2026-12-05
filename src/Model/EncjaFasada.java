@@ -21,6 +21,7 @@ public class EncjaFasada implements IProdukt, IZamowienie, IKoszyk {
     public int zapiszZamowienie(Zamowienie z) {
         if (z == null) throw new IllegalArgumentException("Zamówienie nie może być puste");
         if (z.getId() == 0) z.setId(++ostatnieIdZamowienia);
+        else ostatnieIdZamowienia = Math.max(ostatnieIdZamowienia, z.getId());
         dao.zapiszZamowienie(z);
         aktywneZamowienie = z;
         return z.getId();
@@ -34,43 +35,22 @@ public class EncjaFasada implements IProdukt, IZamowienie, IKoszyk {
         }
     }
 
-    public Zamowienie pobierzZamowienie(int id) {
-        return dao.pobierzZamowienie(id);
-    }
+    public Zamowienie pobierzZamowienie(int id) { return dao.pobierzZamowienie(id); }
+    public Zamowienie[] pobierzZamowieniaKlienta(int id) { return dao.pobierzZamowieniaKlienta(id); }
+    public void dodajProdukt(int id, int ilosc) { koszyk.dodajProdukt(id, ilosc); }
+    public Produkt[] pobierzZawartosc() { return koszyk.pobierzZawartosc(); }
 
-    public Zamowienie[] pobierzZamowieniaKlienta(int id) {
-        return dao.pobierzZamowieniaKlienta(id);
-    }
-
-    public void dodajProdukt(int id, int ilosc) {
-        koszyk.dodajProdukt(id, ilosc);
-    }
-
-    public Produkt[] pobierzZawartosc() {
-        return koszyk.pobierzZawartosc();
-    }
-
-    public void usunProdukt(int id) {
-        koszyk.usunProdukt(id);
-        dao.usunProdukt(id);
-    }
-
-    public void wyczysc() {
-        koszyk.wyczysc();
-    }
-
-    public double obliczLacznaCene() {
-        return koszyk.obliczLacznaCene();
-    }
+    /** Usuwa pozycję z koszyka; nie usuwa produktu z katalogu. */
+    public void usunProdukt(int id) { koszyk.usunProdukt(id); }
+    public void wyczysc() { koszyk.wyczysc(); }
+    public double obliczLacznaCene() { return koszyk.obliczLacznaCene(); }
 
     public Produkt[] pobierzWszystkie() {
         Produkt[] ps = dao.pobierzWszystkieProdukty();
         return ps == null ? new Produkt[0] : ps;
     }
 
-    public Produkt pobierzProdukt(int id) {
-        return dao.pobierzProdukt(id);
-    }
+    public Produkt pobierzProdukt(int id) { return dao.pobierzProdukt(id); }
 
     public boolean czyDostepny(int id, int ilosc) {
         Produkt p = pobierzProdukt(id);
@@ -79,15 +59,14 @@ public class EncjaFasada implements IProdukt, IZamowienie, IKoszyk {
 
     public void zmniejszStan(int id, int ilosc) {
         Produkt p = pobierzProdukt(id);
-//        if (p == null || ilosc < 0 || p.getStanMagazynowy() < ilosc)
-//            throw new IllegalArgumentException("Nieprawidłowa ilość produktu");
-//        p.setStanMagazynowy(p.getStanMagazynowy() - ilosc);
+        if (p == null || ilosc <= 0 || p.getStanMagazynowy() < ilosc) {
+            throw new IllegalArgumentException("Nieprawidłowa ilość lub brak produktu w magazynie: " + id);
+        }
+        p.setStanMagazynowy(p.getStanMagazynowy() - ilosc);
         dao.zaktualizujProdukt(p);
     }
 
-    public void dodajProdukt(String nazwa, double cena) {
-        dao.zapiszProdukt(fabryka.utworzProdukt(nazwa, cena));
-    }
+    public void dodajProdukt(String nazwa, double cena) { dao.zapiszProdukt(fabryka.utworzProdukt(nazwa, cena)); }
 
     public void zmienCene(int id, double cena) {
         Produkt p = pobierzProdukt(id);
@@ -103,9 +82,7 @@ public class EncjaFasada implements IProdukt, IZamowienie, IKoszyk {
         dao.zaktualizujProdukt(p);
     }
 
-    public void usunStan(int id, int ilosc) {
-        zmniejszStan(id, ilosc);
-    }
+    public void usunStan(int id, int ilosc) { zmniejszStan(id, ilosc); }
 
     public Produkt pobierzProduktZRabatem(int id, double rabat) {
         Produkt p = pobierzProdukt(id);
@@ -114,36 +91,14 @@ public class EncjaFasada implements IProdukt, IZamowienie, IKoszyk {
         return new Produkt(p.getIdProduktu(), p.getNazwa(), p.getCena() * (1 - rabat), p.getStanMagazynowy());
     }
 
-    public int wezId() {
-        return aktywneZamowienie == null ? 0 : aktywneZamowienie.getId();
-    }
-
-    public String wezStatus() {
-        return aktywneZamowienie == null ? "BRAK" : aktywneZamowienie.getStatus();
-    }
-
-    public double wezLacznaKwotee() {
-        return aktywneZamowienie == null ? obliczLacznaCene() : aktywneZamowienie.obliczLacznaCene();
-    }
-
-    public int wez() {
-        return wezId();
-    }
-
-    public void operation() {
-    }
-
-    public double wezLacznaKwote() {
-        return wezLacznaKwotee();
-    }
-
-    public void usunProdukt() {
-        if (aktywneZamowienie != null) dao.usunZamowienie(aktywneZamowienie.getId());
-    }
-
-    public Koszyk getKoszyk() {
-        return koszyk;
-    }
+    public int wezId() { return aktywneZamowienie == null ? 0 : aktywneZamowienie.getId(); }
+    public String wezStatus() { return aktywneZamowienie == null ? "BRAK" : aktywneZamowienie.getStatus(); }
+    public double wezLacznaKwotee() { return aktywneZamowienie == null ? obliczLacznaCene() : aktywneZamowienie.obliczLacznaCene(); }
+    public int wez() { return wezId(); }
+    public void operation() { }
+    public double wezLacznaKwote() { return wezLacznaKwotee(); }
+    public void usunProdukt() { if (aktywneZamowienie != null) dao.usunZamowienie(aktywneZamowienie.getId()); }
+    public Koszyk getKoszyk() { return koszyk; }
 
     public int utworzZamowienie(Uzytkownik klient) {
         if (koszyk.czyPusty()) throw new IllegalStateException("Koszyk jest pusty");
