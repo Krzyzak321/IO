@@ -24,10 +24,6 @@ public class ObslugaZamowien {
         if (koszyk != null) koszyk.wyczysc();
     }
 
-    public void zlozZamowienie() {
-        utworzZamowienie();
-    }
-
     public void anulujZamowienie(int id) {
         if (zamowienie != null) zamowienie.zmienStatus(id, "ANULOWANE");
     }
