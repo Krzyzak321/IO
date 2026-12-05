@@ -6,7 +6,6 @@ import java.util.List;
 /** Koszyk przechowuje jedną referencję Produkt na każdą sztukę. */
 public class Koszyk implements IKoszyk {
     private Produkt[] produkty = new Produkt[0];
-    private double wartosc;
     private IProdukt katalog;
 
     public Koszyk() { }
@@ -16,14 +15,9 @@ public class Koszyk implements IKoszyk {
 
     public void setProdukty(Produkt[] produkty) {
         this.produkty = produkty == null ? new Produkt[0] : produkty.clone();
-        obliczLacznaCene();
     }
 
     public double getWartosc() { return obliczLacznaCene(); }
-    public void setWartosc(double wartosc) {
-        if (wartosc < 0) throw new IllegalArgumentException("Wartość koszyka nie może być ujemna");
-        this.wartosc = wartosc;
-    }
     public boolean czyPusty() { return produkty.length == 0; }
 
     @Override
@@ -32,8 +26,8 @@ public class Koszyk implements IKoszyk {
         if (ilosc <= 0) throw new IllegalArgumentException("Ilość musi być większa od zera");
         Produkt produkt = katalog.pobierzProdukt(idProduktu);
         if (produkt == null) throw new IllegalArgumentException("Nie znaleziono produktu: " + idProduktu);
-        int juzWKoszyku = policzIlosc(idProduktu);
-        if (!katalog.czyDostepny(idProduktu, juzWKoszyku + ilosc)) {
+        int nowaIlosc = policzIlosc(idProduktu) + ilosc;
+        if (!katalog.czyDostepny(idProduktu, nowaIlosc)) {
             throw new IllegalArgumentException("Brak wymaganej ilości produktu w magazynie");
         }
         dodajProdukt(produkt, ilosc);
@@ -46,14 +40,14 @@ public class Koszyk implements IKoszyk {
         List<Produkt> lista = new ArrayList<Produkt>();
         for (Produkt p : produkty) lista.add(p);
         for (int i = 0; i < ilosc; i++) lista.add(produkt);
-        this.produkty = lista.toArray(new Produkt[lista.size()]);
-        obliczLacznaCene();
+        produkty = lista.toArray(new Produkt[lista.size()]);
     }
 
+    @Override
     public Produkt[] pobierzZawartosc() { return getProdukty(); }
 
     @Override
-    public void usunProdukt(int idProduktu) {
+    public void usunProduktZKoszyka(int idProduktu) {
         List<Produkt> lista = new ArrayList<Produkt>();
         boolean usunieto = false;
         for (Produkt p : produkty) {
@@ -61,17 +55,18 @@ public class Koszyk implements IKoszyk {
             else lista.add(p);
         }
         produkty = lista.toArray(new Produkt[lista.size()]);
-        obliczLacznaCene();
     }
 
     public void usunProdukt(Produkt produkt) {
-        if (produkt != null) usunProdukt(produkt.getIdProduktu());
+        if (produkt != null) usunProduktZKoszyka(produkt.getIdProduktu());
     }
 
-    public void wyczysc() { produkty = new Produkt[0]; wartosc = 0.0; }
+    @Override
+    public void wyczysc() { produkty = new Produkt[0]; }
 
+    @Override
     public double obliczLacznaCene() {
-        wartosc = 0.0;
+        double wartosc = 0.0;
         for (Produkt p : produkty) if (p != null) wartosc += p.getCena();
         return wartosc;
     }

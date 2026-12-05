@@ -13,19 +13,19 @@ public class SystemZarzadzaniaSklepemZCzesciamiRowerowymi {
         dao.zapiszProdukt(produkt);
         Uzytkownik klient = fabryka.utworzUzytkownika("jan_kowalski", "haslo123");
 
-        // Bramka jest wyłącznie symulatorem testowym, a nie prawdziwym PayU.
-        IPayu payU = new TestowaBramkaPayU(true);
-        KontrolerKlienta kontroler = new KontrolerKlienta(model, fabryka, payU);
-        kontroler.setKlient(klient);
+        IPayu payU = new PayU();
+        ObslugaZamowien obslugaZamowien = new ObslugaZamowien(
+                model, model, model, fabryka, payU);
+        ObslugaProduktow obslugaProduktow = new ObslugaProduktow(model);
+        KontrolerKlienta kontroler = new KontrolerKlienta(obslugaZamowien, obslugaProduktow);
+        kontroler.ustawKlienta(klient);
+
         kontroler.pobierzOferte();
         kontroler.dodajDoKoszyka(produkt.getIdProduktu(), 2);
-        System.out.println("Wartość koszyka: " + model.getKoszyk().obliczLacznaCene() + " zł");
-
+        System.out.println("Wartość koszyka: " + model.obliczLacznaCene() + " zł");
         kontroler.utworzZamowienie();
-        boolean oplacone = kontroler.zaplac("klient@example.com");
-        System.out.println("Płatność zakończona: " + oplacone);
+        boolean platnoscPowiodlaSie = kontroler.zaplac("klient@example.com");
+        System.out.println("Czy płatność się powiodła: " + platnoscPowiodlaSie);
         kontroler.pobierzPotwierdzenie(model.wezId());
-        System.out.println("Pozostały stan produktu: "
-                + model.pobierzProdukt(produkt.getIdProduktu()).getStanMagazynowy());
     }
 }

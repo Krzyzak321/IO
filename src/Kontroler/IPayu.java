@@ -1,6 +1,6 @@
 package Kontroler;
 
-/** Port do serwisu płatności. Implementacja produkcyjna musi wywołać API PayU. */
+/** Port bramki płatniczej; implementacja PayU odpowiada, czy płatność się powiodła. */
 public interface IPayu {
-    boolean dokonajPlatnosci(int idZamowienia, double kwota, String email);
+    boolean dokonajPlatnosci(String email);
 }
