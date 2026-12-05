@@ -13,9 +13,7 @@ public class SystemZarzadzaniaSklepemZCzesciamiRowerowymi {
         dao.zapiszProdukt(produkt);
         Uzytkownik klient = fabryka.utworzUzytkownika("jan_kowalski", "haslo123");
 
-        IPayu payU = new PayU();
-        ObslugaZamowien obslugaZamowien = new ObslugaZamowien(
-                model, model, model, fabryka, payU);
+        ObslugaZamowien obslugaZamowien = new ObslugaZamowien(model, model, model, fabryka);
         ObslugaProduktow obslugaProduktow = new ObslugaProduktow(model);
         KontrolerKlienta kontroler = new KontrolerKlienta(obslugaZamowien, obslugaProduktow);
         kontroler.ustawKlienta(klient);
