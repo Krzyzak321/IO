@@ -24,6 +24,7 @@ public class EncjaFasada implements IProdukt, IZamowienie, IKoszyk {
         return zamowienie.getId();
     }
 
+
     @Override
     public void zmienStatus(int id, String nowyStatus) {
         Zamowienie znalezione = pobierzZamowienie(id);

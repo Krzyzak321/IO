@@ -30,9 +30,6 @@ public class ObslugaProduktow {
             System.out.println(p.getIdProduktu() + " - " + p.getNazwa() + " - " + p.getCena() + " zł");
     }
 
-    public void przegladajOferte() {
-        pobierzOferte();
-    }
 
     public void ustawSposobFiltrowania(IStrategiaFiltrowania s) {
         strategiaFiltrowania = s;

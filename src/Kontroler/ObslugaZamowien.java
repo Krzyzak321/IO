@@ -102,10 +102,7 @@ public class ObslugaZamowien {
         zamowienieFasada.zmienStatus(idZamowienia, "ANULOWANE");
     }
 
-    /**
-     * Lokalna obsługa płatności: weryfikuje e-mail i, jeśli zamówienie istnieje,
-     * ustawia jego status na OPŁACONE. Nie wykonuje transakcji z prawdziwym PayU.
-     */
+
     public boolean zaplac(String email) {
         if (email == null || !email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) return false;
         if (ostatnieIdZamowienia <= 0) return false;

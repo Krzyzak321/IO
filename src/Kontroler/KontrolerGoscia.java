@@ -21,7 +21,7 @@ public class KontrolerGoscia implements IKontrolerGoscia {
         System.out.println("Zalogowano: " + login);
     }
 
-    public void przegladajOferte() {
+    public void pobierzOferte() {
         if (_produkt != null) for (Produkt p : _produkt.pobierzWszystkie())
             System.out.println(p.getNazwa() + " - " + p.getCena() + " zł");
     }
