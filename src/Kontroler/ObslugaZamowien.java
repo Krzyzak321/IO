@@ -1,5 +1,7 @@
 package Kontroler;
 
+import Model.*;
+
 public class ObslugaZamowien {
     private IKoszyk koszyk;
     private IZamowienie zamowienie;

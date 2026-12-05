@@ -1,4 +1,4 @@
-package Kontroler;
+package Model;
 
 public class ProduktDekorator extends Produkt {
 	protected Produkt _produkt;

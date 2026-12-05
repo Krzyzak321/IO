@@ -1,4 +1,4 @@
-package Kontroler;
+package Model;
 
 public class PozycjaZamowienia {
     private int _ilosc;

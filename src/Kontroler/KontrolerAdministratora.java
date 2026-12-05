@@ -1,5 +1,10 @@
 package Kontroler;
 
+import Model.IKoszyk;
+import Model.IProdukt;
+import Model.IZamowienie;
+import Model.Zamowienie;
+
 public class KontrolerAdministratora extends KontrolerKlienta implements IKontrolerAdministratora {
     private IProdukt produktAdmin;
     private ObslugaProduktow obslugaProduktowAdmin;

@@ -1,4 +1,4 @@
-package Kontroler;
+package Model;
 
 public interface IKoszyk {
 	void dodajProdukt(int idProduktu, int ilosc);

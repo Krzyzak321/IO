@@ -1,5 +1,8 @@
 package Kontroler;
 
+import Model.IProdukt;
+import Model.Produkt;
+
 public class ObslugaMagazynu {
     public IProdukt _produkt;
 

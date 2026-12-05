@@ -1,4 +1,4 @@
-package Kontroler;
+package Model;
 
 import java.util.Vector;
 

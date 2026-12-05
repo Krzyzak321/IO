@@ -1,5 +1,8 @@
 package Kontroler;
 
+import Model.IProdukt;
+import Model.Produkt;
+
 public class KontrolerGoscia implements IKontrolerGoscia {
     private IProdukt _produkt;
     public IStrategiaFiltrowania _strategia;

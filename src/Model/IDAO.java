@@ -1,4 +1,4 @@
-package Kontroler;
+package Model;
 
 public interface IDAO {
     void zapiszProdukt(Produkt produkt);

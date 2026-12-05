@@ -1,5 +1,8 @@
 package Kontroler;
 
+import Model.IProdukt;
+import Model.Produkt;
+
 import java.util.List;
 
 public class ObslugaProduktow {

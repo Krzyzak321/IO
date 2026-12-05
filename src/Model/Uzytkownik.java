@@ -1,4 +1,4 @@
-package Kontroler;
+package Model;
 
 public class Uzytkownik {
     private int _id;

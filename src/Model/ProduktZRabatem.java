@@ -1,4 +1,4 @@
-package Kontroler;
+package Model;
 
 public class ProduktZRabatem extends ProduktDekorator {
 	protected double _rabat;

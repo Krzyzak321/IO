@@ -1,4 +1,4 @@
-package Kontroler;
+package Model;
 
 public interface IZamowienie {
 	int zapiszZamowienie(Zamowienie zamowienie);

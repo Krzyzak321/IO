@@ -1,5 +1,7 @@
 package Kontroler;
 
+import Model.*;
+
 public class KontrolerKlienta implements IKontrolerKlienta {
     private IProdukt produkt;
     private Zamowienie zamowienie;

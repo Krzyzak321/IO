@@ -1,5 +1,7 @@
 package Kontroler;
 
+import Model.Produkt;
+
 import java.util.List;
 
 public interface IStrategiaFiltrowania {

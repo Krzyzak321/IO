@@ -1,4 +1,4 @@
-package Kontroler;
+package Model;
 
 public class FabrykaSklepu implements IFabrykaEncji {
     private int nextProductId = 1;
