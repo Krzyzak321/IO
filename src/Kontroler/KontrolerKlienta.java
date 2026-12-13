@@ -24,6 +24,10 @@ public class KontrolerKlienta implements IKontrolerKlienta {
         obslugaZamowien.dodajDoKoszyka(idProduktu, ilosc);
     }
 
+    public void dodajDoKoszyka(int idProduktu, int ilosc, boolean utworzZamowienieOdRazu) {
+        obslugaZamowien.dodajDoKoszyka(idProduktu, ilosc, utworzZamowienieOdRazu);
+    }
+
     public double pobierzPodsumowanieZamowienia() {
         return obslugaZamowien.pobierzPodsumowanieZamowienia();
     }

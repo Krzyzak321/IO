@@ -30,6 +30,13 @@ public class ObslugaZamowien {
         koszyk.dodajProdukt(idProduktu, ilosc);
     }
 
+    public void dodajDoKoszyka(int idProduktu, int ilosc, boolean utworzZamowienieOdRazu) {
+        dodajDoKoszyka(idProduktu, ilosc);
+        if (utworzZamowienieOdRazu) {
+            utworzZamowienie();
+        }
+    }
+
     public double pobierzPodsumowanieZamowienia() {
         return koszyk.obliczLacznaCene();
     }

@@ -3,6 +3,7 @@ package Kontroler;
 public interface IKontrolerKlienta extends IKontrolerGoscia {
 	void pobierzOferte();
 	void dodajDoKoszyka(int idProduktu, int ilosc);
+	void dodajDoKoszyka(int idProduktu, int ilosc, boolean utworzZamowienieOdRazu);
 	double pobierzPodsumowanieZamowienia();
 	boolean czyMoznaUtworzycZamowienie();
 	void utworzZamowienie();
