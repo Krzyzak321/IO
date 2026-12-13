@@ -24,8 +24,17 @@ public class KontrolerKlienta implements IKontrolerKlienta {
         obslugaZamowien.dodajDoKoszyka(idProduktu, ilosc);
     }
 
+    public double pobierzPodsumowanieZamowienia() {
+        return obslugaZamowien.pobierzPodsumowanieZamowienia();
+    }
+
+    public boolean czyMoznaUtworzycZamowienie() {
+        return obslugaZamowien.czyMoznaUtworzycZamowienie();
+    }
+
     public void utworzZamowienie() { obslugaZamowien.utworzZamowienie(); }
 
+    public void anulujZamowienie() { obslugaZamowien.anulujZamowienie(); }
     public void anulujZamowienie(int idZamowienia) {
         obslugaZamowien.anulujZamowienie(idZamowienia);
     }
@@ -45,7 +54,7 @@ public class KontrolerKlienta implements IKontrolerKlienta {
     }
 
     public void pobierzPotwierdzenie(int numerZamowienia) {
-        obslugaZamowien.wyswietlPotwierdzenie(numerZamowienia);
+        obslugaZamowien.pobierzPotwierdzenie(numerZamowienia);
     }
 
     public void zaloguj(String login, String haslo) {

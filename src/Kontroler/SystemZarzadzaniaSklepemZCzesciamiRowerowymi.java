@@ -20,7 +20,10 @@ public class SystemZarzadzaniaSklepemZCzesciamiRowerowymi {
 
         kontroler.pobierzOferte();
         kontroler.dodajDoKoszyka(produkt.getIdProduktu(), 2);
-        System.out.println("Wartość koszyka: " + model.obliczLacznaCene() + " zł");
+        System.out.println("Podsumowanie zamówienia: "
+                + kontroler.pobierzPodsumowanieZamowienia() + " zł");
+        System.out.println("Czy zamówienie można utworzyć: "
+                + kontroler.czyMoznaUtworzycZamowienie());
         kontroler.utworzZamowienie();
         boolean platnoscPowiodlaSie = kontroler.zaplac("klient@example.com");
         System.out.println("Czy płatność się powiodła: " + platnoscPowiodlaSie);

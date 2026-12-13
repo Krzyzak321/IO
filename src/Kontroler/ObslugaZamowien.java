@@ -30,13 +30,32 @@ public class ObslugaZamowien {
         koszyk.dodajProdukt(idProduktu, ilosc);
     }
 
+    public double pobierzPodsumowanieZamowienia() {
+        return koszyk.obliczLacznaCene();
+    }
+
+    public boolean czyMoznaUtworzycZamowienie() {
+        if (koszyk.czyPusty()) return false;
+
+        Produkt[] zawartosc = koszyk.pobierzZawartosc();
+        for (int i = 0; i < zawartosc.length; i++) {
+            Produkt produkt = zawartosc[i];
+            if (produkt == null) return false;
+            if (!wystapilWczesniej(zawartosc, i, produkt.getIdProduktu())
+                    && !produkty.czyDostepny(produkt.getIdProduktu(),
+                        policzSztuki(zawartosc, produkt.getIdProduktu()))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public void utworzZamowienie() {
         Produkt[] zawartosc = koszyk.pobierzZawartosc();
-        if (zawartosc == null || zawartosc.length == 0) {
+        if (zawartosc == null || zawartosc.length == 0 || koszyk.czyPusty()) {
             throw new IllegalStateException("Koszyk jest pusty");
         }
 
-        // Koszyk przechowuje jedną referencję produktu na każdą sztukę.
         for (int i = 0; i < zawartosc.length; i++) {
             Produkt produkt = zawartosc[i];
             if (produkt == null) throw new IllegalStateException("Koszyk zawiera pustą pozycję");
@@ -98,6 +117,12 @@ public class ObslugaZamowien {
         return liczba;
     }
 
+    public void anulujZamowienie() {
+        // PU05a anuluje zakup przed rejestracją zamówienia.
+        // Zawartość koszyka pozostaje, aby Klient mógł wrócić do jego widoku.
+        ostatnieIdZamowienia = 0;
+    }
+
     public void anulujZamowienie(int idZamowienia) {
         zamowienieFasada.zmienStatus(idZamowienia, "ANULOWANE");
     }
@@ -116,7 +141,7 @@ public class ObslugaZamowien {
         return true;
     }
 
-    public void wyswietlPotwierdzenie(int numerZamowienia) {
+    public void pobierzPotwierdzenie(int numerZamowienia) {
         Zamowienie zamowienie = zamowienieFasada.pobierzZamowienie(numerZamowienia);
         if (zamowienie == null) {
             System.out.println("Nie znaleziono zamówienia nr " + numerZamowienia);

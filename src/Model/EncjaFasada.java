@@ -69,6 +69,9 @@ public class EncjaFasada implements IProdukt, IZamowienie, IKoszyk {
     public double obliczLacznaCene() { return koszyk.obliczLacznaCene(); }
 
     @Override
+    public boolean czyPusty() { return koszyk.czyPusty(); }
+
+    @Override
     public Produkt[] pobierzWszystkie() {
         Produkt[] wszystkie = dao.pobierzWszystkieProdukty();
         return wszystkie == null ? new Produkt[0] : wszystkie;

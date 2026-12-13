@@ -6,4 +6,5 @@ public interface IKoszyk {
     void usunProduktZKoszyka(int idProduktu);
     void wyczysc();
     double obliczLacznaCene();
+    boolean czyPusty();
 }
