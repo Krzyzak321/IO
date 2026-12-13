@@ -38,7 +38,6 @@ public class KontrolerKlienta implements IKontrolerKlienta {
 
     public void utworzZamowienie() { obslugaZamowien.utworzZamowienie(); }
 
-    public void anulujZamowienie() { obslugaZamowien.anulujZamowienie(); }
     public void anulujZamowienie(int idZamowienia) {
         obslugaZamowien.anulujZamowienie(idZamowienia);
     }

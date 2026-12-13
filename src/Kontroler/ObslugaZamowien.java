@@ -124,12 +124,6 @@ public class ObslugaZamowien {
         return liczba;
     }
 
-    public void anulujZamowienie() {
-        // PU05a anuluje zakup przed rejestracją zamówienia.
-        // Zawartość koszyka pozostaje, aby Klient mógł wrócić do jego widoku.
-        ostatnieIdZamowienia = 0;
-    }
-
     public void anulujZamowienie(int idZamowienia) {
         zamowienieFasada.zmienStatus(idZamowienia, "ANULOWANE");
     }

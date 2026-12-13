@@ -7,7 +7,6 @@ public interface IKontrolerKlienta extends IKontrolerGoscia {
 	double pobierzPodsumowanieZamowienia();
 	boolean czyMoznaUtworzycZamowienie();
 	void utworzZamowienie();
-	void anulujZamowienie();
 	void anulujZamowienie(int idZamowienia);
 	boolean zaplac(String email);
 	void pobierzHistorieZamowien();
