@@ -11,12 +11,13 @@ public class SystemZarzadzaniaSklepemZCzesciamiRowerowymi {
         Produkt produkt = fabryka.utworzProdukt("Opona 29x2.25", 120.50);
         produkt.setStanMagazynowy(10);
         dao.zapiszProdukt(produkt);
-        Uzytkownik klient = fabryka.utworzUzytkownika("jan_kowalski", "haslo123");
+        ObslugaKonta obslugaKonta = new ObslugaKonta(dao, fabryka);
+        obslugaKonta.zarejestruj("jan_kowalski", "haslo123");
 
         ObslugaZamowien obslugaZamowien = new ObslugaZamowien(model, model, model, fabryka);
         ObslugaProduktow obslugaProduktow = new ObslugaProduktow(model);
-        KontrolerKlienta kontroler = new KontrolerKlienta(obslugaZamowien, obslugaProduktow);
-        kontroler.ustawKlienta(klient);
+        KontrolerKlienta kontroler = new KontrolerKlienta(obslugaZamowien, obslugaProduktow, obslugaKonta);
+        kontroler.zaloguj("jan_kowalski", "haslo123");
 
         kontroler.pobierzOferte();
         kontroler.dodajDoKoszyka(produkt.getIdProduktu(), 2);

@@ -2,6 +2,7 @@ package Model;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.time.LocalDate;
 
 public class Zamowienie {
     private int _id;
@@ -9,6 +10,7 @@ public class Zamowienie {
     private Uzytkownik _klient;
     private String _email;
     private List<PozycjaZamowienia> _pozycje;
+    private LocalDate _dataOtrzymania;
 
     public Zamowienie() {
         _status = "NOWE";
@@ -45,6 +47,18 @@ public class Zamowienie {
 
     public void setEmail(String email) {
         _email = email;
+    }
+
+    public LocalDate getDataOtrzymania() {
+        return _dataOtrzymania;
+    }
+
+    public void setDataOtrzymania(LocalDate dataOtrzymania) {
+        if (dataOtrzymania == null) throw new IllegalArgumentException("Data otrzymania jest wymagana");
+        if (dataOtrzymania.isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException("Data otrzymania nie może być z przyszłości");
+        }
+        _dataOtrzymania = dataOtrzymania;
     }
 
     public void dodajPozycje(Produkt produkt) {

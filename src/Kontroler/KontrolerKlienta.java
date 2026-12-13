@@ -3,22 +3,40 @@ package Kontroler;
 import Model.*;
 
 public class KontrolerKlienta implements IKontrolerKlienta {
-    private final IZamowienie zamowienieFasada;
-    private final ObslugaZamowien obslugaZamowien;
+    protected final ObslugaZamowien obslugaZamowien;
     private final ObslugaProduktow obslugaProduktow;
+    private final ObslugaKonta obslugaKonta;
+    protected Uzytkownik klient;
 
     public KontrolerKlienta(ObslugaZamowien obslugaZamowien, ObslugaProduktow obslugaProduktow) {
+        this(obslugaZamowien, obslugaProduktow, null);
+    }
+
+    public KontrolerKlienta(ObslugaZamowien obslugaZamowien, ObslugaProduktow obslugaProduktow,
+                            ObslugaKonta obslugaKonta) {
         if (obslugaZamowien == null || obslugaProduktow == null) {
             throw new IllegalArgumentException("Obsługa zamówień i produktów jest wymagana");
         }
         this.obslugaZamowien = obslugaZamowien;
         this.obslugaProduktow = obslugaProduktow;
-        this.zamowienieFasada = null;
+        this.obslugaKonta = obslugaKonta;
     }
 
-    public void ustawKlienta(Uzytkownik klient) { obslugaZamowien.ustawKlienta(klient); }
+    public void ustawKlienta(Uzytkownik klient) {
+        this.klient = klient;
+        obslugaZamowien.ustawKlienta(klient);
+    }
 
     public void pobierzOferte() { obslugaProduktow.pobierzOferte(); }
+
+    public java.util.List<Produkt> filtrujOferte(IStrategiaFiltrowania strategia, String kryterium) {
+        obslugaProduktow.ustawSposobFiltrowania(strategia);
+        return obslugaProduktow.pobierzProdukty(kryterium);
+    }
+
+    public java.util.List<Produkt> wyszukajProdukty(String fraza) {
+        return obslugaProduktow.wyszukajProdukty(fraza);
+    }
 
     public void dodajDoKoszyka(int idProduktu, int ilosc) {
         obslugaZamowien.dodajDoKoszyka(idProduktu, ilosc);
@@ -38,36 +56,44 @@ public class KontrolerKlienta implements IKontrolerKlienta {
 
     public void utworzZamowienie() { obslugaZamowien.utworzZamowienie(); }
 
+    public void wyloguj() {
+        ustawKlienta(null);
+    }
+
     public void anulujZamowienie(int idZamowienia) {
         obslugaZamowien.anulujZamowienie(idZamowienia);
     }
 
     public boolean zaplac(String email) { return obslugaZamowien.zaplac(email); }
 
-    public void pobierzHistorieZamowien() {
-        System.out.println("Pobranie historii wymaga zalogowanego klienta i jest poza PU05.");
+    public Zamowienie[] pobierzHistorieZamowien() {
+        return obslugaZamowien.pobierzHistorieZamowien();
     }
 
-    public void zglosZwrot(int idZamowienia) {
-        throw new UnsupportedOperationException("Obsługa zwrotów wymaga osobnego przypadku użycia");
+    public void zglosZwrot(int idZamowienia, int idProduktu) {
+        obslugaZamowien.zglosZwrot(idZamowienia, idProduktu);
     }
 
-    public void zglosReklamacje(int idZamowienia) {
-        throw new UnsupportedOperationException("Obsługa reklamacji wymaga osobnego przypadku użycia");
+    public void zglosReklamacje(int idZamowienia, int idProduktu, String powod) {
+        obslugaZamowien.zglosReklamacje(idZamowienia, idProduktu, powod);
     }
 
     public void pobierzPotwierdzenie(int numerZamowienia) {
         obslugaZamowien.pobierzPotwierdzenie(numerZamowienia);
     }
 
-    public void zaloguj(String login, String haslo) {
-        if (login == null || login.trim().isEmpty() || haslo == null || haslo.isEmpty()) {
-            throw new IllegalArgumentException("Podaj login i hasło");
-        }
-        System.out.println("Zalogowano: " + login);
+    public Uzytkownik zaloguj(String login, String haslo) {
+        Uzytkownik klient = wymaganeObslugaKonta().zaloguj(login, haslo);
+        ustawKlienta(klient);
+        return klient;
     }
 
-    public void zarejestruj() {
-        System.out.println("Rejestracja wymaga danych użytkownika.");
+    public Uzytkownik zarejestruj(String login, String haslo) {
+        return wymaganeObslugaKonta().zarejestruj(login, haslo);
+    }
+
+    private ObslugaKonta wymaganeObslugaKonta() {
+        if (obslugaKonta == null) throw new IllegalStateException("Obsługa kont nie została skonfigurowana");
+        return obslugaKonta;
     }
 }

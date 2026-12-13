@@ -2,27 +2,45 @@ package Kontroler;
 
 import Model.IProdukt;
 import Model.Produkt;
+import Model.Uzytkownik;
+import java.util.List;
 
 public class KontrolerGoscia implements IKontrolerGoscia {
-    private IProdukt _produkt;
-    public IStrategiaFiltrowania _strategia;
+    private final ObslugaProduktow obslugaProduktow;
+    private final ObslugaKonta obslugaKonta;
 
     public KontrolerGoscia(IProdukt produkt) {
-        this._produkt = produkt;
+        this(produkt, null);
     }
 
-    public void zarejestruj() {
-        System.out.println("Rejestracja użytkownika.");
+    public KontrolerGoscia(IProdukt produkt, ObslugaKonta obslugaKonta) {
+        this.obslugaProduktow = new ObslugaProduktow(produkt);
+        this.obslugaKonta = obslugaKonta;
     }
 
-    public void zaloguj(String login, String haslo) {
-        if (login == null || login.trim().isEmpty() || haslo == null || haslo.isEmpty())
-            throw new IllegalArgumentException("Podaj login i hasło");
-        System.out.println("Zalogowano: " + login);
+    public Uzytkownik zarejestruj(String login, String haslo) {
+        return wymaganeObslugaKonta().zarejestruj(login, haslo);
+    }
+
+    public Uzytkownik zaloguj(String login, String haslo) {
+        return wymaganeObslugaKonta().zaloguj(login, haslo);
     }
 
     public void pobierzOferte() {
-        if (_produkt != null) for (Produkt p : _produkt.pobierzWszystkie())
-            System.out.println(p.getNazwa() + " - " + p.getCena() + " zł");
+        obslugaProduktow.pobierzOferte();
+    }
+
+    public List<Produkt> filtrujOferte(IStrategiaFiltrowania strategia, String kryterium) {
+        obslugaProduktow.ustawSposobFiltrowania(strategia);
+        return obslugaProduktow.pobierzProdukty(kryterium);
+    }
+
+    public List<Produkt> wyszukajProdukty(String fraza) {
+        return obslugaProduktow.wyszukajProdukty(fraza);
+    }
+
+    private ObslugaKonta wymaganeObslugaKonta() {
+        if (obslugaKonta == null) throw new IllegalStateException("Obsługa kont nie została skonfigurowana");
+        return obslugaKonta;
     }
 }

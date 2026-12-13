@@ -1,8 +1,15 @@
 package Kontroler;
 
+import Model.Produkt;
+import Model.Uzytkownik;
+import java.util.List;
+
 public interface IKontrolerGoscia {
+    void pobierzOferte();
+    List<Produkt> filtrujOferte(IStrategiaFiltrowania strategia, String kryterium);
+    List<Produkt> wyszukajProdukty(String fraza);
 
-	public void zaloguj(String aLogin, String aHaslo);
+    Uzytkownik zaloguj(String aLogin, String aHaslo);
 
-	public void zarejestruj();
+    Uzytkownik zarejestruj(String aLogin, String aHaslo);
 }

@@ -1,5 +1,7 @@
 package Kontroler;
 
+import Model.Zamowienie;
+
 public interface IKontrolerKlienta extends IKontrolerGoscia {
 	void pobierzOferte();
 	void dodajDoKoszyka(int idProduktu, int ilosc);
@@ -7,10 +9,11 @@ public interface IKontrolerKlienta extends IKontrolerGoscia {
 	double pobierzPodsumowanieZamowienia();
 	boolean czyMoznaUtworzycZamowienie();
 	void utworzZamowienie();
+	void wyloguj();
 	void anulujZamowienie(int idZamowienia);
 	boolean zaplac(String email);
-	void pobierzHistorieZamowien();
-	void zglosZwrot(int idZamowienia);
-	void zglosReklamacje(int idZamowienia);
+	Zamowienie[] pobierzHistorieZamowien();
+	void zglosZwrot(int idZamowienia, int idProduktu);
+	void zglosReklamacje(int idZamowienia, int idProduktu, String powod);
 	void pobierzPotwierdzenie(int numerZamowienia);
 }

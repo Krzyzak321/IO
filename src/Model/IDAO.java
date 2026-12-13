@@ -33,5 +33,17 @@ public interface IDAO {
 
     Uzytkownik pobierzUzytkownika(String login);
 
+    Uzytkownik[] pobierzWszystkichUzytkownikow();
+
     void zaktualizujUzytkownika(Uzytkownik uzytkownik);
+
+    void usunUzytkownika(int id);
+
+    void zapiszZgloszenie(Zgloszenie zgloszenie);
+
+    Zgloszenie pobierzZgloszenie(int id);
+
+    Zgloszenie[] pobierzZgloszenia();
+
+    void zaktualizujZgloszenie(Zgloszenie zgloszenie);
 }

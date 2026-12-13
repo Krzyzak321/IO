@@ -8,6 +8,8 @@ public class DAO implements IDAO {
     private final List<Zamowienie> zamowienia = new ArrayList<Zamowienie>();
     private final List<Koszyk> koszyki = new ArrayList<Koszyk>();
     private final List<Uzytkownik> uzytkownicy = new ArrayList<Uzytkownik>();
+    private final List<Zgloszenie> zgloszenia = new ArrayList<Zgloszenie>();
+    private int nextReportId = 1;
 
     public DAO() {
     }
@@ -90,11 +92,46 @@ public class DAO implements IDAO {
         return null;
     }
 
+    public synchronized Uzytkownik[] pobierzWszystkichUzytkownikow() {
+        return uzytkownicy.toArray(new Uzytkownik[uzytkownicy.size()]);
+    }
+
     public synchronized void zaktualizujUzytkownika(Uzytkownik u) {
         if (u != null) zapiszUzytkownika(u);
     }
 
     public synchronized void usunUzytkownika(int id) {
         for (int i = uzytkownicy.size() - 1; i >= 0; i--) if (uzytkownicy.get(i).getId() == id) uzytkownicy.remove(i);
+    }
+
+    public synchronized void zapiszZgloszenie(Zgloszenie zgloszenie) {
+        if (zgloszenie == null) throw new IllegalArgumentException("Zgłoszenie jest wymagane");
+        if (zgloszenie.getId() <= 0) zgloszenie.setId(nextReportId++);
+        for (int i = 0; i < zgloszenia.size(); i++) {
+            if (zgloszenia.get(i).getId() == zgloszenie.getId()) {
+                zgloszenia.set(i, zgloszenie);
+                return;
+            }
+        }
+        zgloszenia.add(zgloszenie);
+    }
+
+    public synchronized Zgloszenie pobierzZgloszenie(int id) {
+        for (Zgloszenie zgloszenie : zgloszenia) {
+            if (zgloszenie.getId() == id) return zgloszenie;
+        }
+        return null;
+    }
+
+    public synchronized Zgloszenie[] pobierzZgloszenia() {
+        return zgloszenia.toArray(new Zgloszenie[zgloszenia.size()]);
+    }
+
+    public synchronized void zaktualizujZgloszenie(Zgloszenie zgloszenie) {
+        if (zgloszenie == null || zgloszenie.getId() <= 0
+                || pobierzZgloszenie(zgloszenie.getId()) == null) {
+            throw new IllegalArgumentException("Nie znaleziono zgłoszenia do aktualizacji");
+        }
+        zapiszZgloszenie(zgloszenie);
     }
 }

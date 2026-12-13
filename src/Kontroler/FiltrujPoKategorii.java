@@ -9,7 +9,7 @@ public class FiltrujPoKategorii implements IStrategiaFiltrowania {
     public List<Produkt> filtruj(List<Produkt> produkty, String kryterium) {
         List<Produkt> wynik = new ArrayList<Produkt>();
         for (Produkt p : produkty)
-            if (kryterium == null || p.getNazwa().toLowerCase().contains(kryterium.toLowerCase())) wynik.add(p);
+            if (kryterium == null || p.getKategoria().equalsIgnoreCase(kryterium.trim())) wynik.add(p);
         return wynik;
     }
 }

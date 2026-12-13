@@ -43,6 +43,21 @@ public class EncjaFasada implements IProdukt, IZamowienie, IKoszyk {
     }
 
     @Override
+    public void zapiszZgloszenie(Zgloszenie zgloszenie) {
+        dao.zapiszZgloszenie(zgloszenie);
+    }
+
+    @Override
+    public Zgloszenie[] pobierzZgloszenia() {
+        return dao.pobierzZgloszenia();
+    }
+
+    @Override
+    public void zaktualizujZgloszenie(Zgloszenie zgloszenie) {
+        dao.zaktualizujZgloszenie(zgloszenie);
+    }
+
+    @Override
     public int wezId() { return ostatnieZamowienie == null ? 0 : ostatnieZamowienie.getId(); }
 
     @Override
@@ -98,7 +113,16 @@ public class EncjaFasada implements IProdukt, IZamowienie, IKoszyk {
 
     @Override
     public void dodajProdukt(String nazwa, double cena) {
-        dao.zapiszProdukt(fabryka.utworzProdukt(nazwa, cena));
+        dodajProdukt(nazwa, cena, "", "", "");
+    }
+
+    @Override
+    public void dodajProdukt(String nazwa, double cena, String opis, String kategoria, String marka) {
+        Produkt produkt = fabryka.utworzProdukt(nazwa, cena);
+        produkt.setOpis(opis);
+        produkt.setKategoria(kategoria);
+        produkt.setMarka(marka);
+        dao.zapiszProdukt(produkt);
     }
 
     /** Usuwa produkt z katalogu, nie z koszyka. */
@@ -114,6 +138,38 @@ public class EncjaFasada implements IProdukt, IZamowienie, IKoszyk {
     }
 
     @Override
+    public void zmienNazwe(int id, String nowaNazwa) {
+        Produkt p = pobierzProdukt(id);
+        if (p == null) throw new IllegalArgumentException("Nie znaleziono produktu: " + id);
+        p.setNazwa(nowaNazwa);
+        dao.zaktualizujProdukt(p);
+    }
+
+    @Override
+    public void zmienOpis(int id, String nowyOpis) {
+        Produkt p = pobierzProdukt(id);
+        if (p == null) throw new IllegalArgumentException("Nie znaleziono produktu: " + id);
+        p.setOpis(nowyOpis);
+        dao.zaktualizujProdukt(p);
+    }
+
+    @Override
+    public void zmienKategorie(int id, String nowaKategoria) {
+        Produkt p = pobierzProdukt(id);
+        if (p == null) throw new IllegalArgumentException("Nie znaleziono produktu: " + id);
+        p.setKategoria(nowaKategoria);
+        dao.zaktualizujProdukt(p);
+    }
+
+    @Override
+    public void zmienMarke(int id, String nowaMarka) {
+        Produkt p = pobierzProdukt(id);
+        if (p == null) throw new IllegalArgumentException("Nie znaleziono produktu: " + id);
+        p.setMarka(nowaMarka);
+        dao.zaktualizujProdukt(p);
+    }
+
+    @Override
     public void dodajStan(int id, int ilosc) {
         Produkt p = pobierzProdukt(id);
         if (p == null || ilosc < 0) throw new IllegalArgumentException("Nieprawidłowy produkt lub ilość");
@@ -122,7 +178,15 @@ public class EncjaFasada implements IProdukt, IZamowienie, IKoszyk {
     }
 
     @Override
-    public void usunStan(int id, int ilosc) { zmniejszStan(id, ilosc); }
+    public void usunStan(int id, int ilosc) {
+        Produkt p = pobierzProdukt(id);
+        if (p == null || ilosc < 0 || p.getStanMagazynowy() < ilosc) {
+            throw new IllegalArgumentException("Nieprawidłowy produkt lub ilość do usunięcia");
+        }
+        if (ilosc == 0) return;
+        p.setStanMagazynowy(p.getStanMagazynowy() - ilosc);
+        dao.zaktualizujProdukt(p);
+    }
 
     public Produkt pobierzProduktZRabatem(int id, double rabat) {
         Produkt p = pobierzProdukt(id);

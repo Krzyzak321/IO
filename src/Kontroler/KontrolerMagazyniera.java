@@ -7,26 +7,35 @@ public class KontrolerMagazyniera implements IKontrolerMagazyniera {
     private IProdukt produkt;
 
     public KontrolerMagazyniera(IProdukt produkt) {
+        if (produkt == null) throw new IllegalArgumentException("Katalog produktów jest wymagany");
         this.produkt = produkt;
     }
 
     public void sprawdzStanMagazynowy() {
-        if (produkt != null) for (Produkt p : produkt.pobierzWszystkie())
+        Produkt[] produkty = produkt.pobierzWszystkie();
+        if (produkty.length == 0) {
+            System.out.println("Brak produktów w magazynie.");
+            return;
+        }
+        for (Produkt p : produkty) {
             System.out.println(p.getNazwa() + ": " + p.getStanMagazynowy());
+        }
     }
 
     public void sprawdzDostepnosc(int id) {
-        Produkt p = produkt == null ? null : produkt.pobierzProdukt(id);
-        System.out.println(p != null && p.getStanMagazynowy() > 0 ? "Dostępny" : "Niedostępny");
+        Produkt p = produkt.pobierzProdukt(id);
+        if (p == null) {
+            System.out.println("Nie znaleziono produktu: " + id);
+        } else {
+            System.out.println(p.getStanMagazynowy() > 0 ? "Dostępny" : "Niedostępny");
+        }
     }
 
     public void dodajStan(int id, int ilosc) {
-        if (produkt == null) throw new IllegalStateException("Brak katalogu");
         produkt.dodajStan(id, ilosc);
     }
 
     public void usunStan(int id, int ilosc) {
-        if (produkt == null) throw new IllegalStateException("Brak katalogu");
         produkt.usunStan(id, ilosc);
     }
 }
