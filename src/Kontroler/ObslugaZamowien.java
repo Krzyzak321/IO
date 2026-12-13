@@ -125,6 +125,22 @@ public class ObslugaZamowien {
     }
 
     public void anulujZamowienie(int idZamowienia) {
+        Zamowienie zamowienie = zamowienieFasada.pobierzZamowienie(idZamowienia);
+        if (zamowienie == null) {
+            throw new IllegalArgumentException("Nie znaleziono zamówienia: " + idZamowienia);
+        }
+        if (!"NOWE".equals(zamowienie.getStatus())) {
+            throw new IllegalStateException("Można anulować tylko nieopłacone, aktywne zamówienie");
+        }
+
+        for (PozycjaZamowienia pozycja : zamowienie.getPozycje()) {
+            if (pozycja == null || pozycja.getProdukt() == null || pozycja.getIlosc() <= 0) {
+                throw new IllegalStateException("Zamówienie zawiera nieprawidłową pozycję");
+            }
+        }
+        for (PozycjaZamowienia pozycja : zamowienie.getPozycje()) {
+            produkty.dodajStan(pozycja.getProdukt().getIdProduktu(), pozycja.getIlosc());
+        }
         zamowienieFasada.zmienStatus(idZamowienia, "ANULOWANE");
     }
 
@@ -146,6 +162,9 @@ public class ObslugaZamowien {
         Zamowienie zamowienie = zamowienieFasada.pobierzZamowienie(numerZamowienia);
         if (zamowienie == null) {
             System.out.println("Nie znaleziono zamówienia nr " + numerZamowienia);
+        } else if (!"OPŁACONE".equals(zamowienie.getStatus())) {
+            System.out.println("Potwierdzenie jest dostępne tylko dla opłaconego zamówienia nr "
+                    + numerZamowienia);
         } else {
             System.out.println("Potwierdzenie zamówienia nr " + zamowienie.getId()
                     + ", status: " + zamowienie.getStatus()
