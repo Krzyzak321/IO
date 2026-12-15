@@ -17,9 +17,14 @@ public class Zgloszenie {
     private String status;
 
     public Zgloszenie(Typ typ, int idZamowienia, int idProduktu, String powod) {
+        this(typ, idZamowienia, idProduktu, powod, LocalDate.now());
+    }
+
+    public Zgloszenie(Typ typ, int idZamowienia, int idProduktu, String powod, LocalDate dataUtworzenia) {
         if (typ == null || idZamowienia <= 0 || idProduktu <= 0) {
             throw new IllegalArgumentException("Typ oraz identyfikatory zamówienia i produktu są wymagane");
         }
+        if (dataUtworzenia == null) throw new IllegalArgumentException("Data zgłoszenia jest wymagana");
         if (typ == Typ.REKLAMACJA && (powod == null || powod.trim().isEmpty())) {
             throw new IllegalArgumentException("Powód reklamacji jest wymagany");
         }
@@ -27,7 +32,7 @@ public class Zgloszenie {
         this.idZamowienia = idZamowienia;
         this.idProduktu = idProduktu;
         this.powod = powod == null ? "" : powod.trim();
-        this.dataUtworzenia = LocalDate.now();
+        this.dataUtworzenia = dataUtworzenia;
         this.status = typ == Typ.REKLAMACJA ? "OCZEKUJE_NA_DECYZJE" : "ZAREJESTROWANE";
     }
 
