@@ -160,7 +160,10 @@ public class EncjaFasada implements IProdukt, IZamowienie, IKoszyk {
         p.setKategoria(nowaKategoria);
         dao.zaktualizujProdukt(p);
     }
-
+    public void ustawKoszykUzytkownika(int idUzytkownika) {
+        if (idUzytkownika <= 0) throw new IllegalArgumentException("Nieprawidłowe ID użytkownika");
+        koszyk.setIdUzytkownika(idUzytkownika);
+    }
     @Override
     public void zmienMarke(int id, String nowaMarka) {
         Produkt p = pobierzProdukt(id);

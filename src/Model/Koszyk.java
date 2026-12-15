@@ -12,7 +12,10 @@ public class Koszyk implements IKoszyk {
     public Koszyk(IProdukt katalog) { this.katalog = katalog; }
     public void setKatalog(IProdukt katalog) { this.katalog = katalog; }
     public Produkt[] getProdukty() { return produkty.clone(); }
+    private int idUzytkownika;   // klucz koszyka w bazie (= id użytkownika)
 
+    public int getIdUzytkownika() { return idUzytkownika; }
+    public void setIdUzytkownika(int id) { this.idUzytkownika = id; }
     public void setProdukty(Produkt[] produkty) {
         this.produkty = produkty == null ? new Produkt[0] : produkty.clone();
     }
