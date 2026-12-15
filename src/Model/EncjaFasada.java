@@ -18,7 +18,6 @@ public class EncjaFasada implements IProdukt, IZamowienie, IKoszyk {
     @Override
     public int zapiszZamowienie(Zamowienie zamowienie) {
         if (zamowienie == null) throw new IllegalArgumentException("Zamówienie nie może być puste");
-        if (zamowienie.getId() <= 0) throw new IllegalArgumentException("Zamówienie musi mieć poprawny identyfikator");
         dao.zapiszZamowienie(zamowienie);
         ostatnieZamowienie = zamowienie;
         return zamowienie.getId();

@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public class DAO implements IDAO {
@@ -18,9 +19,10 @@ public class DAO implements IDAO {
         String user = System.getenv("DB_USER");
         String pass = System.getenv("DB_PASSWORD");
         if (url == null || url.isBlank()) url = "jdbc:mariadb://localhost:3306/sklep_rowerowy";
-        if (user == null || user.isBlank() || pass == null) {
+        if (user == null || user.isBlank()) user = "admin_app";
+        if (pass == null || pass.isBlank()) {
             throw new IllegalStateException(
-                    "Ustaw DB_USER i DB_PASSWORD (Environment variables w Run Configuration).");
+                    "Ustaw DB_PASSWORD (Environment variables w Run Configuration).");
         }
         return DriverManager.getConnection(url, user, pass);
     }
@@ -32,25 +34,19 @@ public class DAO implements IDAO {
         if (p == null) throw new IllegalArgumentException("Produkt nie może być pusty");
         try (Connection c = getConnection()) {
             int kategoriaId = pobierzLubUtworzKategorie(c, p.getKategoria());
-            if (p.getIdProduktu() > 0 && istniejeProdukt(c, p.getIdProduktu())) {
-                try (PreparedStatement ps = c.prepareStatement(
-                        "UPDATE Produkty SET id_kategorii=?, nazwa=?, cena=?, opis=?, stan_magazynowy=? WHERE id=?")) {
-                    ustawPolaProduktu(ps, p, kategoriaId);
-                    ps.setInt(6, p.getIdProduktu());
-                    ps.executeUpdate();
-                }
-            } else {
-                String sql = "INSERT INTO Produkty (id_kategorii, nazwa, cena, opis, stan_magazynowy) VALUES (?, ?, ?, ?, ?)";
-                try (PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-                    if (kategoriaId > 0) ps.setInt(1, kategoriaId); else ps.setNull(1, Types.INTEGER);
-                    ps.setString(2, p.getNazwa());
-                    ps.setDouble(3, p.getCena());
-                    ps.setString(4, p.getOpis());
-                    ps.setInt(5, p.getStanMagazynowy());
-                    ps.executeUpdate();
-                    try (ResultSet k = ps.getGeneratedKeys()) {
-                        if (k.next()) p.setIdProduktu(k.getInt(1));
-                    }
+            String sql = "INSERT INTO Produkty (id_kategorii, nazwa, cena, opis, stan_magazynowy, marka) " +
+                    "VALUES (?, ?, ?, ?, ?, ?)";
+            try (PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+                if (kategoriaId > 0) ps.setInt(1, kategoriaId); else ps.setNull(1, Types.INTEGER);
+                ps.setString(2, p.getNazwa());
+                ps.setDouble(3, p.getCena());
+                ps.setString(4, p.getOpis());
+                ps.setInt(5, p.getStanMagazynowy());
+                ps.setString(6, p.getMarka());
+                ps.executeUpdate();
+                try (ResultSet k = ps.getGeneratedKeys()) {
+                    if (!k.next()) throw new SQLException("Baza nie zwróciła ID produktu");
+                    p.setIdProduktu(k.getInt(1));
                 }
             }
         } catch (SQLException e) {
@@ -60,7 +56,7 @@ public class DAO implements IDAO {
 
     @Override
     public Produkt pobierzProdukt(int id) {
-        String sql = "SELECT p.id, p.nazwa, p.cena, p.opis, p.stan_magazynowy, k.nazwa AS kategoria " +
+        String sql = "SELECT p.id, p.nazwa, p.cena, p.opis, p.stan_magazynowy, p.marka, k.nazwa AS kategoria " +
                 "FROM Produkty p LEFT JOIN Kategoria k ON p.id_kategorii = k.id WHERE p.id = ?";
         try (Connection c = getConnection();
              PreparedStatement ps = c.prepareStatement(sql)) {
@@ -75,7 +71,7 @@ public class DAO implements IDAO {
 
     @Override
     public Produkt[] pobierzWszystkieProdukty() {
-        String sql = "SELECT p.id, p.nazwa, p.cena, p.opis, p.stan_magazynowy, k.nazwa AS kategoria " +
+        String sql = "SELECT p.id, p.nazwa, p.cena, p.opis, p.stan_magazynowy, p.marka, k.nazwa AS kategoria " +
                 "FROM Produkty p LEFT JOIN Kategoria k ON p.id_kategorii = k.id ORDER BY p.id";
         List<Produkt> out = new ArrayList<>();
         try (Connection c = getConnection();
@@ -91,7 +87,18 @@ public class DAO implements IDAO {
     @Override
     public void zaktualizujProdukt(Produkt p) {
         if (p == null) throw new IllegalArgumentException("Produkt nie może być pusty");
-        zapiszProdukt(p); // upsert – jeśli istnieje, zrobi UPDATE; jeśli nie, INSERT
+        try (Connection c = getConnection()) {
+            int kategoriaId = pobierzLubUtworzKategorie(c, p.getKategoria());
+            try (PreparedStatement ps = c.prepareStatement(
+                    "UPDATE Produkty SET id_kategorii=?, nazwa=?, cena=?, opis=?, stan_magazynowy=?, marka=? WHERE id=?")) {
+                ustawPolaProduktu(ps, p, kategoriaId);
+                ps.setString(6, p.getMarka());
+                ps.setInt(7, p.getIdProduktu());
+                if (ps.executeUpdate() != 1) throw new IllegalArgumentException("Nie znaleziono produktu: " + p.getIdProduktu());
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Błąd aktualizacji produktu: " + e.getMessage(), e);
+        }
     }
 
     @Override
@@ -111,26 +118,16 @@ public class DAO implements IDAO {
     public void zapiszUzytkownika(Uzytkownik u) {
         if (u == null) throw new IllegalArgumentException("Użytkownik nie może być pusty");
         try (Connection c = getConnection()) {
-            if (u.getId() > 0 && istniejeUzytkownik(c, u.getId())) {
-                try (PreparedStatement ps = c.prepareStatement(
-                        "UPDATE Uzytkownicy SET login=?, haslo_hash=?, rola=? WHERE id=?")) {
-                    ps.setString(1, u.getLogin());
-                    ps.setString(2, u.getHaslo());
-                    ps.setString(3, mapRolaToDb(u.getRola()));
-                    ps.setInt(4, u.getId());
-                    ps.executeUpdate();
-                }
-            } else {
-                try (PreparedStatement ps = c.prepareStatement(
-                        "INSERT INTO Uzytkownicy (login, haslo_hash, rola) VALUES (?, ?, ?)",
-                        Statement.RETURN_GENERATED_KEYS)) {
-                    ps.setString(1, u.getLogin());
-                    ps.setString(2, u.getHaslo());
-                    ps.setString(3, mapRolaToDb(u.getRola()));
-                    ps.executeUpdate();
-                    try (ResultSet k = ps.getGeneratedKeys()) {
-                        if (k.next()) u.setId(k.getInt(1));
-                    }
+            try (PreparedStatement ps = c.prepareStatement(
+                    "INSERT INTO Uzytkownicy (login, haslo_hash, rola) VALUES (?, ?, ?)",
+                    Statement.RETURN_GENERATED_KEYS)) {
+                ps.setString(1, u.getLogin());
+                ps.setString(2, u.getHaslo());
+                ps.setString(3, mapRolaToDb(u.getRola()));
+                ps.executeUpdate();
+                try (ResultSet k = ps.getGeneratedKeys()) {
+                    if (!k.next()) throw new SQLException("Baza nie zwróciła ID użytkownika");
+                    u.setId(k.getInt(1));
                 }
             }
         } catch (SQLException e) {
@@ -168,7 +165,18 @@ public class DAO implements IDAO {
 
     @Override
     public void zaktualizujUzytkownika(Uzytkownik u) {
-        zapiszUzytkownika(u);
+        if (u == null || u.getId() <= 0) throw new IllegalArgumentException("Użytkownik musi mieć poprawne ID");
+        try (Connection c = getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "UPDATE Uzytkownicy SET login=?, haslo_hash=?, rola=? WHERE id=?")) {
+            ps.setString(1, u.getLogin());
+            ps.setString(2, u.getHaslo());
+            ps.setString(3, mapRolaToDb(u.getRola()));
+            ps.setInt(4, u.getId());
+            if (ps.executeUpdate() != 1) throw new IllegalArgumentException("Nie znaleziono użytkownika: " + u.getId());
+        } catch (SQLException e) {
+            throw new RuntimeException("Błąd aktualizacji użytkownika: " + e.getMessage(), e);
+        }
     }
 
     @Override
@@ -190,59 +198,28 @@ public class DAO implements IDAO {
         if (z.getKlient() == null || z.getKlient().getId() <= 0) {
             throw new IllegalArgumentException("Zamówienie musi mieć klienta z poprawnym ID");
         }
+        Koszyk koszyk = new Koszyk();
+        koszyk.setIdUzytkownika(z.getKlient().getId());
+        List<Produkt> produktyKoszyka = new ArrayList<>();
+        for (PozycjaZamowienia pz : z.getPozycje()) {
+            if (pz == null || pz.getProdukt() == null || pz.getIlosc() <= 0) {
+                throw new IllegalArgumentException("Zamówienie zawiera nieprawidłową pozycję");
+            }
+            for (int i = 0; i < pz.getIlosc(); i++) produktyKoszyka.add(pz.getProdukt());
+        }
+        koszyk.setProdukty(produktyKoszyka.toArray(new Produkt[0]));
+        zapiszKoszyk(koszyk);
+
         try (Connection c = getConnection()) {
-            c.setAutoCommit(false);
-            try {
-                boolean existing = z.getId() > 0 && istniejeZamowienie(c, z.getId());
-                if (existing) {
-                    try (PreparedStatement ps = c.prepareStatement(
-                            "UPDATE Zamowienia SET status=?, email=? WHERE id=?")) {
-                        ps.setString(1, mapStatusToDb(z.getStatus()));
-                        ps.setString(2, z.getEmail() == null ? "" : z.getEmail());
-                        ps.setInt(3, z.getId());
-                        ps.executeUpdate();
-                    }
-                } else {
-                    String sql = "INSERT INTO Zamowienia (UzytkownicyId, data_zamowienia, status, email, adres) " +
-                            "VALUES (?, NOW(), ?, ?, ?)";
-                    try (PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-                        ps.setInt(1, z.getKlient().getId());
-                        ps.setString(2, mapStatusToDb(z.getStatus()));
-                        ps.setString(3, z.getEmail() == null ? "" : z.getEmail());
-                        ps.setString(4, "");
-                        ps.executeUpdate();
-                        try (ResultSet k = ps.getGeneratedKeys()) {
-                            if (k.next()) z.setId(k.getInt(1));
-                        }
-                    }
-                }
-                // Zawsze podmień pozycje (delete + insert) – bezpieczne dla INSERT i UPDATE
-                try (PreparedStatement ps = c.prepareStatement(
-                        "DELETE FROM PozycjeZamowienia WHERE ZamowieniaId = ?")) {
-                    ps.setInt(1, z.getId());
-                    ps.executeUpdate();
-                }
-                if (z.getPozycje() != null && !z.getPozycje().isEmpty()) {
-                    String itemSql = "INSERT INTO PozycjeZamowienia (ProduktyId, ZamowieniaId, ilosc, cena) " +
-                            "VALUES (?, ?, ?, ?)";
-                    try (PreparedStatement ps = c.prepareStatement(itemSql)) {
-                        for (PozycjaZamowienia pz : z.getPozycje()) {
-                            if (pz == null || pz.getProdukt() == null) continue;
-                            ps.setInt(1, pz.getProdukt().getIdProduktu());
-                            ps.setInt(2, z.getId());
-                            ps.setInt(3, pz.getIlosc());
-                            ps.setDouble(4, pz.getCenaZakupu());
-                            ps.addBatch();
-                        }
-                        ps.executeBatch();
-                    }
-                }
-                c.commit();
-            } catch (SQLException e) {
-                c.rollback();
-                throw e;
-            } finally {
-                c.setAutoCommit(true);
+            try (CallableStatement cs = c.prepareCall("{CALL sp_zloz_zamowienie(?, ?, ?, ?)}")) {
+                cs.setInt(1, z.getKlient().getId());
+                cs.setString(2, z.getEmail() == null ? "" : z.getEmail());
+                cs.setString(3, "");
+                cs.registerOutParameter(4, Types.INTEGER);
+                cs.execute();
+                int id = cs.getInt(4);
+                if (cs.wasNull() || id <= 0) throw new SQLException("Procedura nie zwróciła ID zamówienia");
+                z.setId(id);
             }
         } catch (SQLException e) {
             throw new RuntimeException("Błąd zapisu zamówienia: " + e.getMessage(), e);
@@ -289,7 +266,7 @@ public class DAO implements IDAO {
                     ps.setString(2, z.getEmail() == null ? "" : z.getEmail());
                     ps.setDate(3, Date.valueOf(z.getDataOtrzymania()));
                     ps.setInt(4, z.getId());
-                    ps.executeUpdate();
+                    if (ps.executeUpdate() != 1) throw new IllegalArgumentException("Nie znaleziono zamówienia: " + z.getId());
                 }
             } else {
                 try (PreparedStatement ps = c.prepareStatement(
@@ -297,7 +274,7 @@ public class DAO implements IDAO {
                     ps.setString(1, mapStatusToDb(z.getStatus()));
                     ps.setString(2, z.getEmail() == null ? "" : z.getEmail());
                     ps.setInt(3, z.getId());
-                    ps.executeUpdate();
+                    if (ps.executeUpdate() != 1) throw new IllegalArgumentException("Nie znaleziono zamówienia: " + z.getId());
                 }
             }
         } catch (SQLException e) {
@@ -386,7 +363,7 @@ public class DAO implements IDAO {
     public Koszyk pobierzKoszyk(int idUzytkownika) {
         Koszyk k = new Koszyk();
         k.setIdUzytkownika(idUzytkownika);
-        String sql = "SELECT kp.ilosc, p.id, p.nazwa, p.cena, p.opis, p.stan_magazynowy, k.nazwa AS kategoria " +
+        String sql = "SELECT kp.ilosc, p.id, p.nazwa, p.cena, p.opis, p.stan_magazynowy, p.marka, k.nazwa AS kategoria " +
                 "FROM KoszykProdukty kp " +
                 "JOIN Koszyk ko ON kp.id_koszyka = ko.id " +
                 "JOIN Produkty p ON kp.id_produktu = p.id " +
@@ -461,11 +438,12 @@ public class DAO implements IDAO {
                 }
             } else {
                 try (PreparedStatement ps = c.prepareStatement(
-                        "INSERT INTO Reklamacje (PozycjeZamowieniaId, data_zgloszenia, status) VALUES (?, ?, ?)",
+                        "INSERT INTO Reklamacje (PozycjeZamowieniaId, data_zgloszenia, status, powod) VALUES (?, ?, ?, ?)",
                         Statement.RETURN_GENERATED_KEYS)) {
                     ps.setInt(1, pzId);
                     ps.setDate(2, Date.valueOf(z.getDataUtworzenia()));
                     ps.setString(3, mapStatusZgloszeniaToDb(z.getStatus()));
+                    ps.setString(4, z.getPowod());
                     ps.executeUpdate();
                     try (ResultSet rs = ps.getGeneratedKeys()) {
                         if (rs.next()) z.setId(rs.getInt(1));
@@ -520,7 +498,8 @@ public class DAO implements IDAO {
         p.setStanMagazynowy(rs.getInt("stan_magazynowy"));
         String kat = rs.getString("kategoria");
         p.setKategoria(kat == null ? "" : kat);
-        p.setMarka(""); // brak kolumny marka w schemacie – patrz uwagi na końcu
+        String marka = rs.getString("marka");
+        p.setMarka(marka == null ? "" : marka);
         return p;
     }
 
@@ -552,7 +531,7 @@ public class DAO implements IDAO {
             }
         }
         String sqlItems = "SELECT pz.ilosc, pz.cena AS cena_zakupu, p.id, p.nazwa, p.cena, p.opis, " +
-                "p.stan_magazynowy, k.nazwa AS kategoria " +
+                "p.stan_magazynowy, p.marka, k.nazwa AS kategoria " +
                 "FROM PozycjeZamowienia pz JOIN Produkty p ON pz.ProduktyId = p.id " +
                 "LEFT JOIN Kategoria k ON p.id_kategorii = k.id WHERE pz.ZamowieniaId = ?";
         try (PreparedStatement ps = c.prepareStatement(sqlItems)) {
@@ -570,7 +549,7 @@ public class DAO implements IDAO {
     }
 
     private Zgloszenie pobierzReklamacje(int id) {
-        String sql = "SELECT r.id, r.status, pz.ZamowieniaId, pz.ProduktyId " +
+        String sql = "SELECT r.id, r.status, r.data_zgloszenia, r.powod, pz.ZamowieniaId, pz.ProduktyId " +
                 "FROM Reklamacje r JOIN PozycjeZamowienia pz ON r.PozycjeZamowieniaId = pz.id WHERE r.id = ?";
         try (Connection c = getConnection();
              PreparedStatement ps = c.prepareStatement(sql)) {
@@ -578,7 +557,8 @@ public class DAO implements IDAO {
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) return null;
                 Zgloszenie z = new Zgloszenie(Zgloszenie.Typ.REKLAMACJA,
-                        rs.getInt("ZamowieniaId"), rs.getInt("ProduktyId"), "reklamacja");
+                        rs.getInt("ZamowieniaId"), rs.getInt("ProduktyId"), rs.getString("powod"),
+                        rs.getDate("data_zgloszenia").toLocalDate());
                 z.setId(rs.getInt("id"));
                 z.setStatus(mapStatusZgloszeniaFromDb(rs.getString("status")));
                 return z;
@@ -589,7 +569,7 @@ public class DAO implements IDAO {
     }
 
     private Zgloszenie pobierzZwrot(int id) {
-        String sql = "SELECT z.id, pz.ZamowieniaId, pz.ProduktyId " +
+        String sql = "SELECT z.id, z.data_zgloszenia, pz.ZamowieniaId, pz.ProduktyId " +
                 "FROM Zwroty z JOIN PozycjeZamowienia pz ON z.PozycjeZamowieniaId = pz.id WHERE z.id = ?";
         try (Connection c = getConnection();
              PreparedStatement ps = c.prepareStatement(sql)) {
@@ -597,7 +577,8 @@ public class DAO implements IDAO {
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) return null;
                 Zgloszenie z = new Zgloszenie(Zgloszenie.Typ.ZWROT,
-                        rs.getInt("ZamowieniaId"), rs.getInt("ProduktyId"), "");
+                        rs.getInt("ZamowieniaId"), rs.getInt("ProduktyId"), "",
+                        rs.getDate("data_zgloszenia").toLocalDate());
                 z.setId(OFFSET_ZWROT + rs.getInt("id"));
                 return z;
             }
@@ -607,7 +588,7 @@ public class DAO implements IDAO {
     }
 
     private List<Zgloszenie> pobierzWszystkieReklamacje() {
-        String sql = "SELECT r.id, r.status, pz.ZamowieniaId, pz.ProduktyId " +
+        String sql = "SELECT r.id, r.status, r.data_zgloszenia, r.powod, pz.ZamowieniaId, pz.ProduktyId " +
                 "FROM Reklamacje r JOIN PozycjeZamowienia pz ON r.PozycjeZamowieniaId = pz.id";
         List<Zgloszenie> out = new ArrayList<>();
         try (Connection c = getConnection();
@@ -615,7 +596,8 @@ public class DAO implements IDAO {
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 Zgloszenie z = new Zgloszenie(Zgloszenie.Typ.REKLAMACJA,
-                        rs.getInt("ZamowieniaId"), rs.getInt("ProduktyId"), "reklamacja");
+                        rs.getInt("ZamowieniaId"), rs.getInt("ProduktyId"), rs.getString("powod"),
+                        rs.getDate("data_zgloszenia").toLocalDate());
                 z.setId(rs.getInt("id"));
                 z.setStatus(mapStatusZgloszeniaFromDb(rs.getString("status")));
                 out.add(z);
@@ -627,7 +609,7 @@ public class DAO implements IDAO {
     }
 
     private List<Zgloszenie> pobierzWszystkieZwroty() {
-        String sql = "SELECT z.id, pz.ZamowieniaId, pz.ProduktyId " +
+        String sql = "SELECT z.id, z.data_zgloszenia, pz.ZamowieniaId, pz.ProduktyId " +
                 "FROM Zwroty z JOIN PozycjeZamowienia pz ON z.PozycjeZamowieniaId = pz.id";
         List<Zgloszenie> out = new ArrayList<>();
         try (Connection c = getConnection();
@@ -635,7 +617,8 @@ public class DAO implements IDAO {
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 Zgloszenie z = new Zgloszenie(Zgloszenie.Typ.ZWROT,
-                        rs.getInt("ZamowieniaId"), rs.getInt("ProduktyId"), "");
+                        rs.getInt("ZamowieniaId"), rs.getInt("ProduktyId"), "",
+                        rs.getDate("data_zgloszenia").toLocalDate());
                 z.setId(OFFSET_ZWROT + rs.getInt("id"));
                 out.add(z);
             }
@@ -653,27 +636,6 @@ public class DAO implements IDAO {
         ps.setDouble(3, p.getCena());
         ps.setString(4, p.getOpis());
         ps.setInt(5, p.getStanMagazynowy());
-    }
-
-    private boolean istniejeProdukt(Connection c, int id) throws SQLException {
-        try (PreparedStatement ps = c.prepareStatement("SELECT 1 FROM Produkty WHERE id = ?")) {
-            ps.setInt(1, id);
-            try (ResultSet rs = ps.executeQuery()) { return rs.next(); }
-        }
-    }
-
-    private boolean istniejeUzytkownik(Connection c, int id) throws SQLException {
-        try (PreparedStatement ps = c.prepareStatement("SELECT 1 FROM Uzytkownicy WHERE id = ?")) {
-            ps.setInt(1, id);
-            try (ResultSet rs = ps.executeQuery()) { return rs.next(); }
-        }
-    }
-
-    private boolean istniejeZamowienie(Connection c, int id) throws SQLException {
-        try (PreparedStatement ps = c.prepareStatement("SELECT 1 FROM Zamowienia WHERE id = ?")) {
-            ps.setInt(1, id);
-            try (ResultSet rs = ps.executeQuery()) { return rs.next(); }
-        }
     }
 
     private int znajdzLubUtworzKoszyk(Connection c, int idUzytkownika) throws SQLException {
@@ -729,17 +691,18 @@ public class DAO implements IDAO {
     }
 
     private String mapRolaFromDb(String rola) {
-        return rola == null ? "KLIENT" : rola.trim().toUpperCase();
+        return rola == null ? "KLIENT" : rola.trim().toUpperCase(Locale.ROOT);
     }
     private String mapRolaToDb(String rola) {
-        return rola == null ? "klient" : rola.trim().toLowerCase();
+        return rola == null ? "klient" : rola.trim().toLowerCase(Locale.ROOT);
     }
 
     private String mapStatusFromDb(String s) {
         if (s == null) return "NOWE";
-        switch (s.toLowerCase()) {
+        switch (s.toLowerCase(Locale.ROOT)) {
             case "nowe": return "NOWE";
-            case "oplacone": return "OPLACONE";
+            case "oplacone":
+            case "opłacone": return "OPŁACONE";
             case "zrealizowane": return "ZREALIZOWANE";
             case "anulowane": return "ANULOWANE";
             default: return s.toUpperCase();
@@ -747,18 +710,19 @@ public class DAO implements IDAO {
     }
     private String mapStatusToDb(String s) {
         if (s == null) return "nowe";
-        switch (s.toUpperCase()) {
+        switch (s.toUpperCase(Locale.ROOT)) {
             case "NOWE": return "nowe";
-            case "OPLACONE": return "oplacone";
+            case "OPLACONE":
+            case "OPŁACONE": return "oplacone";
             case "ZREALIZOWANE": return "zrealizowane";
             case "ANULOWANE": return "anulowane";
-            default: return s.toLowerCase();
+            default: return s.toLowerCase(Locale.ROOT);
         }
     }
 
     private String mapStatusZgloszeniaFromDb(String s) {
         if (s == null) return "OCZEKUJE_NA_DECYZJE";
-        switch (s.toLowerCase()) {
+        switch (s.toLowerCase(Locale.ROOT)) {
             case "oczekuje": return "OCZEKUJE_NA_DECYZJE";
             case "zaakceptowana": return "ZAAKCEPTOWANA";
             case "odrzucona": return "ODRZUCONA";
@@ -767,11 +731,11 @@ public class DAO implements IDAO {
     }
     private String mapStatusZgloszeniaToDb(String s) {
         if (s == null) return "oczekuje";
-        switch (s.toUpperCase()) {
+        switch (s.toUpperCase(Locale.ROOT)) {
             case "OCZEKUJE_NA_DECYZJE": return "oczekuje";
             case "ZAAKCEPTOWANA": return "zaakceptowana";
             case "ODRZUCONA": return "odrzucona";
-            default: return s.toLowerCase();
+            default: return s.toLowerCase(Locale.ROOT);
         }
     }
 }

@@ -88,26 +88,7 @@ public class ObslugaZamowien {
             }
         }
 
-        int[] zmienioneIdProduktow = new int[zawartosc.length];
-        int[] zmienioneIlosci = new int[zawartosc.length];
-        int liczbaZmian = 0;
-        try {
-            for (int i = 0; i < zawartosc.length; i++) {
-                Produkt produkt = zawartosc[i];
-                if (wystapilWczesniej(zawartosc, i, produkt.getIdProduktu())) continue;
-                int ilosc = policzSztuki(zawartosc, produkt.getIdProduktu());
-                produkty.zmniejszStan(produkt.getIdProduktu(), ilosc);
-                zmienioneIdProduktow[liczbaZmian] = produkt.getIdProduktu();
-                zmienioneIlosci[liczbaZmian] = ilosc;
-                liczbaZmian++;
-            }
-            ostatnieIdZamowienia = zapiszZamowienie(noweZamowienie);
-        } catch (RuntimeException e) {
-            for (int i = liczbaZmian - 1; i >= 0; i--) {
-                produkty.dodajStan(zmienioneIdProduktow[i], zmienioneIlosci[i]);
-            }
-            throw e;
-        }
+        ostatnieIdZamowienia = zapiszZamowienie(noweZamowienie);
         koszyk.wyczysc();
         liczbaProbPlatnosci = 0;
     }
