@@ -289,6 +289,7 @@ public final class WebServer {
             if (isCustomer(session)) {
                 content.append(formStart(session, "/koszyk/dodaj?idProduktu="
                                 + product.getIdProduktu()))
+                        .append(hidden("idProduktu", Integer.toString(product.getIdProduktu())))
                         .append("<label>Ilość <input type=\"number\" name=\"ilosc\" value=\"1\" min=\"1\" max=\"")
                         .append(product.getStanMagazynowy()).append("\" required></label>")
                         .append("<button type=\"submit\">Dodaj do koszyka</button></form>");
@@ -383,10 +384,17 @@ public final class WebServer {
             productId = parseForm(exchange.getRequestURI().getRawQuery()).get("idProduktu");
         }
         int id = parsePositiveInt(productId, "Produkt");
-        int quantity = parsePositiveInt(params.get("ilosc"), "Ilość");
+        int quantity = parseCartQuantity(params, parseForm(exchange.getRequestURI().getRawQuery()));
         session.client.dodajDoKoszyka(id, quantity);
         audit(session, "Dodano produkt ID " + id + " do koszyka, ilość " + quantity);
         redirect(exchange, "/koszyk");
+    }
+
+    static int parseCartQuantity(Map<String, String> form, Map<String, String> query) {
+        String quantity = form.get("ilosc");
+        if (quantity == null || quantity.isBlank()) quantity = query.get("ilosc");
+        if (quantity == null || quantity.isBlank()) quantity = "1";
+        return parsePositiveInt(quantity, "Ilość");
     }
 
     private static void removeFromCart(HttpExchange exchange, AppSession session) throws IOException {
