@@ -317,7 +317,7 @@ public final class WebServer {
         Map<String, String> params = readForm(exchange);
         Uzytkownik user = session.accounts.zaloguj(params.get("login"), params.get("haslo"));
         session.setUser(user);
-        rotateSession(exchange, session, false);
+        session.lastAccess = System.currentTimeMillis();
         audit(session, "Logowanie");
         redirect(exchange, "/");
     }
@@ -336,7 +336,7 @@ public final class WebServer {
         Map<String, String> params = readForm(exchange);
         Uzytkownik user = session.accounts.zarejestruj(params.get("login"), params.get("haslo"));
         session.setUser(user);
-        rotateSession(exchange, session, false);
+        session.lastAccess = System.currentTimeMillis();
         audit(session, "Rejestracja konta");
         redirect(exchange, "/");
     }
@@ -344,7 +344,7 @@ public final class WebServer {
     private static void logout(HttpExchange exchange, AppSession session) throws IOException {
         if (session.user != null) audit(session, "Wylogowanie");
         session.setUser(null);
-        rotateSession(exchange, session, true);
+        session.lastAccess = System.currentTimeMillis();
         redirect(exchange, "/");
     }
 
@@ -425,6 +425,9 @@ public final class WebServer {
         Map<String, String> query = parseForm(exchange.getRequestURI().getRawQuery());
         String email = required(formValue(params, query, "email", "emailAddress"), "E-mail");
         String address = required(formValue(params, query, "adres", "address"), "Adres dostawy");
+        if (!email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+            throw new IllegalArgumentException("E-mail ma nieprawidłowy format");
+        }
         session.client.utworzZamowienie(email, address);
         int orderId = session.model.wezId();
         audit(session, "Utworzono zamówienie nr " + orderId);
@@ -449,10 +452,25 @@ public final class WebServer {
         return null;
     }
 
+    static int resolveOrderId(String submittedId, int latestOrderId) {
+        if (submittedId == null || submittedId.isBlank()) return parsePositiveInt(
+                Integer.toString(latestOrderId), "Zamówienie");
+        return parsePositiveInt(submittedId, "Zamówienie");
+    }
+
     private static void pay(HttpExchange exchange, AppSession session) throws IOException {
         Map<String, String> params = readForm(exchange);
-        int id = parsePositiveInt(params.get("idZamowienia"), "Zamówienie");
-        String email = required(params.get("email"), "E-mail");
+        Map<String, String> query = parseForm(exchange.getRequestURI().getRawQuery());
+        String idValue = formValue(params, query, "idZamowienia", "numerZamowienia");
+        int id = resolveOrderId(idValue, session.model.wezId());
+        Zamowienie order = session.model.pobierzZamowienie(id);
+        requireOrderOwner(order, session);
+        String email = formValue(params, query, "email", "emailAddress");
+        if (email == null || email.isBlank()) email = order.getEmail();
+        email = required(email, "E-mail");
+        if (!email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+            throw new IllegalArgumentException("E-mail ma nieprawidłowy format");
+        }
         if (!session.client.zaplac(id, email)) {
             throw new IllegalStateException("Płatność nie powiodła się. Sprawdź e-mail; limit wynosi 3 próby.");
         }
@@ -461,7 +479,9 @@ public final class WebServer {
     }
 
     private static void showConfirmation(HttpExchange exchange, AppSession session) throws IOException {
-        int id = parsePositiveInt(parseForm(exchange.getRequestURI().getRawQuery()).get("id"), "Zamówienie");
+        Map<String, String> query = parseForm(exchange.getRequestURI().getRawQuery());
+        String idValue = formValue(Map.of(), query, "id", "idZamowienia", "numerZamowienia");
+        int id = resolveOrderId(idValue, session.model.wezId());
         Zamowienie order = session.model.pobierzZamowienie(id);
         requireOrderOwner(order, session);
         String content;
@@ -907,15 +927,6 @@ public final class WebServer {
         }
         session.lastAccess = now;
         return session;
-    }
-
-    private static void rotateSession(HttpExchange exchange, AppSession session, boolean rotateCsrf) {
-        SESSIONS.remove(session.id, session);
-        session.id = UUID.randomUUID().toString();
-        if (rotateCsrf) session.csrf = UUID.randomUUID().toString();
-        SESSIONS.put(session.id, session);
-        exchange.getResponseHeaders().set("Set-Cookie",
-                COOKIE_NAME + "=" + session.id + "; Path=/; HttpOnly; SameSite=Lax");
     }
 
     private static String cookie(HttpExchange exchange, String name) {
