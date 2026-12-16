@@ -2,6 +2,7 @@ package Widok;
 
 import org.junit.jupiter.api.Test;
 
+import java.sql.SQLException;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -55,5 +56,23 @@ class WebServerTest {
         assertEquals("ul. Testowa 2",
                 WebServer.formValue(Map.of(), Map.of("address", " ul. Testowa 2 "),
                         "adres", "address"));
+    }
+
+    @Test
+    void orderIdUsesSubmittedValueOrLatestOrderFallback() {
+        assertEquals(17, WebServer.resolveOrderId("17", 4));
+        assertEquals(4, WebServer.resolveOrderId(null, 4));
+        assertEquals(4, WebServer.resolveOrderId("", 4));
+        assertThrows(IllegalArgumentException.class,
+                () -> WebServer.resolveOrderId("abc", 4));
+    }
+
+    @Test
+    void databaseFailuresExposeSqlStateAndCauseMessage() {
+        RuntimeException failure = new RuntimeException("DAO failed",
+                new SQLException("missing procedure", "42S02"));
+
+        assertEquals("Błąd bazy danych (SQLSTATE 42S02): missing procedure",
+                WebServer.describeFailure(failure));
     }
 }
