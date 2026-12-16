@@ -49,6 +49,7 @@ public final class WebServer {
     private static final class CsrfValidationException extends RuntimeException { }
 
     private static void handle(HttpExchange exchange) throws IOException {
+        exchange.setAttribute("form", null);
         AppSession session = getSession(exchange);
         try {
             String path = exchange.getRequestURI().getPath();
