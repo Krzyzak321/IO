@@ -46,6 +46,7 @@ public final class WebServer {
     }
 
     private static final class MethodNotAllowedException extends RuntimeException { }
+    private static final class CsrfValidationException extends RuntimeException { }
 
     private static void handle(HttpExchange exchange) throws IOException {
         AppSession session = getSession(exchange);
@@ -225,6 +226,9 @@ public final class WebServer {
             }
             sendPage(exchange, session, 404, "Nie znaleziono strony",
                     "<p>Podana strona nie istnieje.</p>");
+        } catch (CsrfValidationException e) {
+            session.flash = "Sesja lub formularz wygasł. Strona została odświeżona; spróbuj ponownie.";
+            redirect(exchange, "/");
         } catch (IllegalArgumentException | IllegalStateException e) {
             sendPage(exchange, session, 400, "Nie można wykonać operacji", "<p class=\"error\">"
                     + escape(e.getMessage()) + "</p><p><a href=\"/\">Wróć do oferty</a></p>");
@@ -944,7 +948,7 @@ public final class WebServer {
         Map<String, String> params = readForm(exchange);
         String token = params.get("_csrf");
         if (token == null || !session.csrf.equals(token)) {
-            throw new IllegalArgumentException("Formular wygasł. Odśwież stronę i spróbuj ponownie.");
+            throw new CsrfValidationException();
         }
         exchange.setAttribute("form", params);
     }
