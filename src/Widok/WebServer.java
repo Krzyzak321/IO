@@ -287,8 +287,8 @@ public final class WebServer {
                     .append("</p><p><strong>").append(money(product.getCena())).append(" zł</strong>")
                     .append(" · stan: ").append(product.getStanMagazynowy()).append("</p>");
             if (isCustomer(session)) {
-                content.append(formStart(session, "/koszyk/dodaj"))
-                        .append(hidden("idProduktu", Integer.toString(product.getIdProduktu())))
+                content.append(formStart(session, "/koszyk/dodaj?idProduktu="
+                                + product.getIdProduktu()))
                         .append("<label>Ilość <input type=\"number\" name=\"ilosc\" value=\"1\" min=\"1\" max=\"")
                         .append(product.getStanMagazynowy()).append("\" required></label>")
                         .append("<button type=\"submit\">Dodaj do koszyka</button></form>");
@@ -378,7 +378,11 @@ public final class WebServer {
 
     private static void addToCart(HttpExchange exchange, AppSession session) throws IOException {
         Map<String, String> params = readForm(exchange);
-        int id = parsePositiveInt(params.get("idProduktu"), "Produkt");
+        String productId = params.get("idProduktu");
+        if (productId == null || productId.isBlank()) {
+            productId = parseForm(exchange.getRequestURI().getRawQuery()).get("idProduktu");
+        }
+        int id = parsePositiveInt(productId, "Produkt");
         int quantity = parsePositiveInt(params.get("ilosc"), "Ilość");
         session.client.dodajDoKoszyka(id, quantity);
         audit(session, "Dodano produkt ID " + id + " do koszyka, ilość " + quantity);
@@ -828,7 +832,7 @@ public final class WebServer {
     }
 
     private static String formStart(AppSession session, String action) {
-        return "<form method=\"post\" action=\"" + action + "\">" + hidden("_csrf", session.csrf);
+        return "<form method=\"post\" action=\"" + escape(action) + "\">" + hidden("_csrf", session.csrf);
     }
 
     private static String hidden(String name, String value) {
