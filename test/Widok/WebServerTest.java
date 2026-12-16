@@ -37,4 +37,23 @@ class WebServerTest {
         assertEquals("ul. Rowerowa 1",
                 WebServer.formValue(Map.of("adres", ""), Map.of("adres", "ul. Rowerowa 1"), "adres"));
     }
+
+    @Test
+    void urlEncodedCheckoutBodyIsParsedExactly() {
+        Map<String, String> values = WebServer.parseForm(
+                "_csrf=test-token&email=ania%2Bshop%40example.com&adres=ul.+Rowerowa+15%2C+Warszawa");
+        assertEquals("test-token", values.get("_csrf"));
+        assertEquals("ania+shop@example.com", values.get("email"));
+        assertEquals("ul. Rowerowa 15, Warszawa", values.get("adres"));
+    }
+
+    @Test
+    void checkoutAliasesAreAcceptedWithoutChangingSubmittedValues() {
+        assertEquals("ania@example.com",
+                WebServer.formValue(Map.of("emailAddress", " ania@example.com "),
+                        Map.of(), "email", "emailAddress"));
+        assertEquals("ul. Testowa 2",
+                WebServer.formValue(Map.of(), Map.of("address", " ul. Testowa 2 "),
+                        "adres", "address"));
+    }
 }

@@ -423,8 +423,8 @@ public final class WebServer {
     private static void createOrder(HttpExchange exchange, AppSession session) throws IOException {
         Map<String, String> params = readForm(exchange);
         Map<String, String> query = parseForm(exchange.getRequestURI().getRawQuery());
-        String email = required(formValue(params, query, "email"), "E-mail");
-        String address = required(formValue(params, query, "adres"), "Adres dostawy");
+        String email = required(formValue(params, query, "email", "emailAddress"), "E-mail");
+        String address = required(formValue(params, query, "adres", "address"), "Adres dostawy");
         session.client.utworzZamowienie(email, address);
         int orderId = session.model.wezId();
         audit(session, "Utworzono zamówienie nr " + orderId);
@@ -437,10 +437,16 @@ public final class WebServer {
         sendPage(exchange, session, 201, "Zamówienie utworzone", content);
     }
 
-    static String formValue(Map<String, String> body, Map<String, String> query, String name) {
-        String value = body.get(name);
-        if (value == null || value.isBlank()) value = query.get(name);
-        return value;
+    static String formValue(Map<String, String> body, Map<String, String> query, String... names) {
+        for (String name : names) {
+            String value = body.get(name);
+            if (value != null && !value.isBlank()) return value.trim();
+        }
+        for (String name : names) {
+            String value = query.get(name);
+            if (value != null && !value.isBlank()) return value.trim();
+        }
+        return null;
     }
 
     private static void pay(HttpExchange exchange, AppSession session) throws IOException {
@@ -947,7 +953,7 @@ public final class WebServer {
         }
     }
 
-    private static Map<String, String> parseForm(String form) {
+    static Map<String, String> parseForm(String form) {
         Map<String, String> values = new LinkedHashMap<>();
         if (form == null || form.isEmpty()) return values;
         for (String pair : form.split("&")) {
