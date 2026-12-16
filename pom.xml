@@ -43,5 +43,10 @@
                 <version>3.2.5</version>
             </plugin>
         </plugins>
+        <resources>
+            <resource>
+                <directory>src/static</directory>
+            </resource>
+        </resources>
     </build>
 </project>
