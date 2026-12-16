@@ -31,6 +31,14 @@
     <build>
         <sourceDirectory>src</sourceDirectory>
         <testSourceDirectory>test</testSourceDirectory>
+        <resources>
+            <resource>
+                <directory>src</directory>
+                <includes>
+                    <include>static/**</include>
+                </includes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -43,10 +51,5 @@
                 <version>3.2.5</version>
             </plugin>
         </plugins>
-        <resources>
-            <resource>
-                <directory>src/static</directory>
-            </resource>
-        </resources>
     </build>
 </project>
