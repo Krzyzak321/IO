@@ -85,6 +85,23 @@ public class DAO implements IDAO {
     }
 
     @Override
+    public Produkt[] pobierzProduktyDoSprzedazy() {
+        String sql = "SELECT p.id, p.nazwa, p.cena, p.opis, p.stan_magazynowy, p.marka, " +
+                "k.nazwa AS kategoria FROM Produkty p " +
+                "LEFT JOIN Kategoria k ON p.id_kategorii = k.id " +
+                "WHERE p.stan_magazynowy > 0 ORDER BY p.id";
+        List<Produkt> out = new ArrayList<>();
+        try (Connection c = getConnection();
+             PreparedStatement ps = c.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) out.add(mapProdukt(rs));
+        } catch (SQLException e) {
+            throw new RuntimeException("Błąd odczytu oferty: " + e.getMessage(), e);
+        }
+        return out.toArray(new Produkt[0]);
+    }
+
+    @Override
     public void zaktualizujProdukt(Produkt p) {
         if (p == null) throw new IllegalArgumentException("Produkt nie może być pusty");
         try (Connection c = getConnection()) {
@@ -214,7 +231,7 @@ public class DAO implements IDAO {
             try (CallableStatement cs = c.prepareCall("{CALL sp_zloz_zamowienie(?, ?, ?, ?)}")) {
                 cs.setInt(1, z.getKlient().getId());
                 cs.setString(2, z.getEmail() == null ? "" : z.getEmail());
-                cs.setString(3, "");
+                cs.setString(3, z.getAdres() == null ? "" : z.getAdres());
                 cs.registerOutParameter(4, Types.INTEGER);
                 cs.execute();
                 int id = cs.getInt(4);
@@ -256,6 +273,19 @@ public class DAO implements IDAO {
     }
 
     @Override
+    public Zamowienie[] pobierzWszystkieZamowienia() {
+        List<Zamowienie> out = new ArrayList<>();
+        try (Connection c = getConnection();
+             PreparedStatement ps = c.prepareStatement("SELECT * FROM Zamowienia ORDER BY id DESC");
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) out.add(mapZamowienie(c, rs));
+        } catch (SQLException e) {
+            throw new RuntimeException("Błąd odczytu zamówień: " + e.getMessage(), e);
+        }
+        return out.toArray(new Zamowienie[0]);
+    }
+
+    @Override
     public void zaktualizujZamowienie(Zamowienie z) {
         if (z == null) throw new IllegalArgumentException("Zamówienie nie może być puste");
         try (Connection c = getConnection()) {
@@ -279,6 +309,99 @@ public class DAO implements IDAO {
             }
         } catch (SQLException e) {
             throw new RuntimeException("Błąd aktualizacji zamówienia: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public void oplacZamowienie(int idZamowienia, int idKlienta, String email) {
+        try (Connection c = getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "UPDATE Zamowienia SET status='oplacone', email=? " +
+                             "WHERE id=? AND UzytkownicyId=? AND status='nowe'")) {
+            ps.setString(1, email);
+            ps.setInt(2, idZamowienia);
+            ps.setInt(3, idKlienta);
+            if (ps.executeUpdate() != 1) {
+                throw new IllegalStateException("Zamówienia nie można opłacić (nie istnieje, jest cudze lub nie jest nowe)");
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Błąd aktualizacji płatności: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public void anulujZamowienie(int idZamowienia, int idKlienta) {
+        try (Connection c = getConnection()) {
+            c.setAutoCommit(false);
+            try {
+                String status;
+                try (PreparedStatement ps = c.prepareStatement(
+                        "SELECT status FROM Zamowienia WHERE id=? AND UzytkownicyId=? FOR UPDATE")) {
+                    ps.setInt(1, idZamowienia);
+                    ps.setInt(2, idKlienta);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) throw new IllegalArgumentException("Nie znaleziono zamówienia klienta");
+                        status = rs.getString("status");
+                    }
+                }
+                if (!"nowe".equalsIgnoreCase(status)) {
+                    throw new IllegalStateException("Można anulować tylko nieopłacone zamówienie");
+                }
+                try (PreparedStatement ps = c.prepareStatement(
+                        "UPDATE Produkty p JOIN PozycjeZamowienia pz ON p.id=pz.ProduktyId " +
+                                "SET p.stan_magazynowy=p.stan_magazynowy+pz.ilosc WHERE pz.ZamowieniaId=?")) {
+                    ps.setInt(1, idZamowienia);
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = c.prepareStatement(
+                        "UPDATE Zamowienia SET status='anulowane' WHERE id=? AND UzytkownicyId=? AND status='nowe'")) {
+                    ps.setInt(1, idZamowienia);
+                    ps.setInt(2, idKlienta);
+                    if (ps.executeUpdate() != 1) throw new SQLException("Nie udało się zmienić statusu zamówienia");
+                }
+                c.commit();
+            } catch (SQLException | RuntimeException e) {
+                c.rollback();
+                throw e;
+            } finally {
+                c.setAutoCommit(true);
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Błąd anulowania zamówienia: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public void ustawDateOtrzymaniaZamowienia(int idZamowienia, LocalDate dataOtrzymania) {
+        if (dataOtrzymania == null || dataOtrzymania.isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException("Data odbioru musi być dzisiejsza lub wcześniejsza");
+        }
+        try (Connection c = getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "UPDATE Zamowienia SET data_odbioru=?, status='zrealizowane' " +
+                             "WHERE id=? AND status IN ('oplacone','zrealizowane')")) {
+            ps.setDate(1, Date.valueOf(dataOtrzymania));
+            ps.setInt(2, idZamowienia);
+            if (ps.executeUpdate() != 1) {
+                throw new IllegalStateException("Odbiór można zarejestrować tylko dla opłaconego zamówienia");
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Błąd rejestracji odbioru zamówienia: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public void zapiszLogAudytu(Integer idUzytkownika, String operacja) {
+        if (operacja == null || operacja.isBlank()) throw new IllegalArgumentException("Opis operacji jest wymagany");
+        try (Connection c = getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "INSERT INTO LogAudytu (UzytkownicyId, operacja) VALUES (?, ?)")) {
+            if (idUzytkownika == null) ps.setNull(1, Types.INTEGER);
+            else ps.setInt(1, idUzytkownika);
+            ps.setString(2, operacja.length() <= 255 ? operacja : operacja.substring(0, 255));
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("Błąd zapisu logu audytu: " + e.getMessage(), e);
         }
     }
 
@@ -517,6 +640,7 @@ public class DAO implements IDAO {
         z.setId(rs.getInt("id"));
         z.setStatus(mapStatusFromDb(rs.getString("status")));
         z.setEmail(rs.getString("email"));
+        z.setAdres(rs.getString("adres"));
         Date dataOdb = rs.getDate("data_odbioru");
         if (dataOdb != null) {
             LocalDate d = dataOdb.toLocalDate();

@@ -2,6 +2,8 @@ package Kontroler;
 
 import Model.*;
 import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
 
 /** Koordynuje tworzenie zamówienia, płatność i pobranie potwierdzenia. */
 public class ObslugaZamowien {
@@ -11,7 +13,7 @@ public class ObslugaZamowien {
     private final IFabrykaEncji fabryka;
     private Uzytkownik klient;
     private int ostatnieIdZamowienia;
-    private int liczbaProbPlatnosci;
+    private final Map<Integer, Integer> liczbaProbPlatnosci = new HashMap<>();
 
     public ObslugaZamowien(IZamowienie zamowienieFasada, IKoszyk koszyk,
                            IProdukt produkty, IFabrykaEncji fabryka) {
@@ -63,6 +65,10 @@ public class ObslugaZamowien {
     }
 
     public void utworzZamowienie() {
+        utworzZamowienie(null, null);
+    }
+
+    public void utworzZamowienie(String email, String adres) {
         if (klient == null) throw new IllegalStateException("Złożenie zamówienia wymaga zalogowanego klienta");
         Produkt[] zawartosc = koszyk.pobierzZawartosc();
         if (zawartosc == null || zawartosc.length == 0 || koszyk.czyPusty()) {
@@ -80,6 +86,8 @@ public class ObslugaZamowien {
 
         Zamowienie noweZamowienie = fabryka.utworzZamowienie();
         noweZamowienie.setKlient(klient);
+        noweZamowienie.setEmail(email);
+        noweZamowienie.setAdres(adres);
         for (int i = 0; i < zawartosc.length; i++) {
             Produkt produkt = zawartosc[i];
             if (!wystapilWczesniej(zawartosc, i, produkt.getIdProduktu())) {
@@ -90,7 +98,7 @@ public class ObslugaZamowien {
 
         ostatnieIdZamowienia = zapiszZamowienie(noweZamowienie);
         koszyk.wyczysc();
-        liczbaProbPlatnosci = 0;
+        liczbaProbPlatnosci.put(ostatnieIdZamowienia, 0);
     }
 
     public int zapiszZamowienie(Zamowienie zamowienie) {
@@ -134,10 +142,7 @@ public class ObslugaZamowien {
                 throw new IllegalStateException("Zamówienie zawiera nieprawidłową pozycję");
             }
         }
-        for (PozycjaZamowienia pozycja : zamowienie.getPozycje()) {
-            produkty.dodajStan(pozycja.getProdukt().getIdProduktu(), pozycja.getIlosc());
-        }
-        zamowienieFasada.zmienStatus(idZamowienia, "ANULOWANE");
+        zamowienieFasada.anulujZamowienie(idZamowienia, klient.getId());
     }
 
     public Zgloszenie[] pobierzZgloszeniaReklamacyjne() {
@@ -150,18 +155,22 @@ public class ObslugaZamowien {
 
 
     public boolean zaplac(String email) {
-        if (ostatnieIdZamowienia <= 0) return false;
+        return zaplac(ostatnieIdZamowienia, email);
+    }
 
-        Zamowienie zamowienie = zamowienieFasada.pobierzZamowienie(ostatnieIdZamowienia);
+    public synchronized boolean zaplac(int idZamowienia, String email) {
+        if (idZamowienia <= 0 || klient == null) return false;
+        Zamowienie zamowienie = zamowienieFasada.pobierzZamowienie(idZamowienia);
         if (zamowienie == null || !"NOWE".equals(zamowienie.getStatus())
-                || klient == null || zamowienie.getKlient() == null
+                || zamowienie.getKlient() == null
                 || zamowienie.getKlient().getId() != klient.getId()
-                || liczbaProbPlatnosci >= 3) return false;
+                || liczbaProbPlatnosci.getOrDefault(idZamowienia, 0) >= 3) return false;
 
-        liczbaProbPlatnosci++;
+        int proby = liczbaProbPlatnosci.getOrDefault(idZamowienia, 0) + 1;
+        liczbaProbPlatnosci.put(idZamowienia, proby);
         if (email == null || !email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) return false;
-        zamowienie.setEmail(email);
-        zamowienieFasada.zmienStatus(ostatnieIdZamowienia, "OPŁACONE");
+        zamowienieFasada.oplacZamowienie(idZamowienia, klient.getId(), email);
+        ostatnieIdZamowienia = idZamowienia;
         return true;
     }
 
@@ -203,8 +212,8 @@ public class ObslugaZamowien {
                 || zamowienie.getKlient().getId() != klient.getId()) {
             throw new IllegalArgumentException("Nie znaleziono zamówienia klienta: " + idZamowienia);
         }
-        if (!"OPŁACONE".equals(zamowienie.getStatus())) {
-            throw new IllegalStateException("Zgłoszenie jest dostępne tylko dla opłaconego zamówienia");
+        if (!"ZREALIZOWANE".equals(zamowienie.getStatus())) {
+            throw new IllegalStateException("Zgłoszenie jest dostępne po odebraniu zamówienia");
         }
         boolean produktZamowiony = false;
         for (PozycjaZamowienia pozycja : zamowienie.getPozycje()) {

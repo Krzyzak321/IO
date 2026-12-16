@@ -56,6 +56,10 @@ public class KontrolerKlienta implements IKontrolerKlienta {
 
     public void utworzZamowienie() { obslugaZamowien.utworzZamowienie(); }
 
+    public void utworzZamowienie(String email, String adres) {
+        obslugaZamowien.utworzZamowienie(email, adres);
+    }
+
     public void wyloguj() {
         ustawKlienta(null);
     }
@@ -66,6 +70,9 @@ public class KontrolerKlienta implements IKontrolerKlienta {
 
     public boolean zaplac(String email) { return obslugaZamowien.zaplac(email); }
 
+    public boolean zaplac(int idZamowienia, String email) {
+        return obslugaZamowien.zaplac(idZamowienia, email);
+    }
     public Zamowienie[] pobierzHistorieZamowien() {
         return obslugaZamowien.pobierzHistorieZamowien();
     }

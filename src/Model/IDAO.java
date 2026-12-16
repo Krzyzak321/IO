@@ -7,6 +7,8 @@ public interface IDAO {
 
     Produkt[] pobierzWszystkieProdukty();
 
+    Produkt[] pobierzProduktyDoSprzedazy();
+
     void zaktualizujProdukt(Produkt produkt);
 
     void usunProdukt(int id);
@@ -16,6 +18,8 @@ public interface IDAO {
     Zamowienie pobierzZamowienie(int id);
 
     Zamowienie[] pobierzZamowieniaKlienta(int idKlienta);
+
+    Zamowienie[] pobierzWszystkieZamowienia();
 
     void zaktualizujZamowienie(Zamowienie zamowienie);
 
@@ -46,4 +50,12 @@ public interface IDAO {
     Zgloszenie[] pobierzZgloszenia();
 
     void zaktualizujZgloszenie(Zgloszenie zgloszenie);
+
+    void oplacZamowienie(int idZamowienia, int idKlienta, String email);
+
+    void anulujZamowienie(int idZamowienia, int idKlienta);
+
+    void ustawDateOtrzymaniaZamowienia(int idZamowienia, java.time.LocalDate dataOtrzymania);
+
+    void zapiszLogAudytu(Integer idUzytkownika, String operacja);
 }

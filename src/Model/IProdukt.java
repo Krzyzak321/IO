@@ -27,6 +27,8 @@ public interface IProdukt {
 
 	public void zmienMarke(int aId, String aNowaMarka);
 
+	public void zaktualizujProdukt(Produkt produkt);
+
 	public void dodajStan(int aId, int aIlosc);
 
 	public void usunStan(int aId, int aIlosc);

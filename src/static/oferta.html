@@ -1,29 +1,21 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pl">
 <head>
-    <meta charset="UTF-8">
-    <title>Sklep rowerowy</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{TITLE}} · Sklep rowerowy</title>
+    <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<h1>Oferta</h1>
-<table border="1">
-    <tr><th>ID</th><th>Nazwa</th><th>Cena</th><th>Stan</th></tr>
-    <!-- Przykładowe dane statyczne; docelowo można generować z bazy -->
-    <tr><td>1</td><td>Opona Continental</td><td>150.00</td><td>20</td></tr>
-    <tr><td>3</td><td>Łańcuch Shimano</td><td>85.50</td><td>50</td></tr>
-</table>
-
-<h2>Dodaj do koszyka</h2>
-<form action="/dodaj-do-koszyka" method="post">
-    ID produktu: <input type="number" name="idProduktu" required><br>
-    Ilość: <input type="number" name="ilosc" value="1" min="1" required><br>
-    <button type="submit">Dodaj</button>
-</form>
-
-<h2>Złóż zamówienie</h2>
-<form action="/zloz-zamowienie" method="post">
-    Email: <input type="email" name="email" required><br>
-    <button type="submit">Złóż zamówienie</button>
-</form>
+<header class="site-header">
+    <a class="brand" href="/">Sklep rowerowy</a>
+    <nav>{{NAV}}</nav>
+</header>
+<main>
+    <h1>{{TITLE}}</h1>
+    {{FLASH}}
+    {{CONTENT}}
+</main>
+<footer>System Zarządzania Sklepem z Częściami Rowerowymi</footer>
 </body>
 </html>

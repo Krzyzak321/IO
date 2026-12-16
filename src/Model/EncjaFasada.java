@@ -4,7 +4,7 @@ package Model;
 public class EncjaFasada implements IProdukt, IZamowienie, IKoszyk {
     private final IFabrykaEncji fabryka;
     private final IDAO dao;
-    private final Koszyk koszyk;
+    private Koszyk koszyk;
     private Zamowienie ostatnieZamowienie;
 
     public EncjaFasada(IDAO dao, IFabrykaEncji fabryka) {
@@ -42,6 +42,11 @@ public class EncjaFasada implements IProdukt, IZamowienie, IKoszyk {
     }
 
     @Override
+    public Zamowienie[] pobierzWszystkieZamowienia() {
+        return dao.pobierzWszystkieZamowienia();
+    }
+
+    @Override
     public void zapiszZgloszenie(Zgloszenie zgloszenie) {
         dao.zapiszZgloszenie(zgloszenie);
     }
@@ -57,6 +62,23 @@ public class EncjaFasada implements IProdukt, IZamowienie, IKoszyk {
     }
 
     @Override
+    public void oplacZamowienie(int idZamowienia, int idKlienta, String email) {
+        dao.oplacZamowienie(idZamowienia, idKlienta, email);
+        Zamowienie zamowienie = dao.pobierzZamowienie(idZamowienia);
+        if (zamowienie != null) ostatnieZamowienie = zamowienie;
+    }
+
+    @Override
+    public void anulujZamowienie(int idZamowienia, int idKlienta) {
+        dao.anulujZamowienie(idZamowienia, idKlienta);
+    }
+
+    @Override
+    public void ustawDateOtrzymaniaZamowienia(int idZamowienia, java.time.LocalDate dataOtrzymania) {
+        dao.ustawDateOtrzymaniaZamowienia(idZamowienia, dataOtrzymania);
+    }
+
+    @Override
     public int wezId() { return ostatnieZamowienie == null ? 0 : ostatnieZamowienie.getId(); }
 
     @Override
@@ -68,16 +90,25 @@ public class EncjaFasada implements IProdukt, IZamowienie, IKoszyk {
     }
 
     @Override
-    public void dodajProdukt(int idProduktu, int ilosc) { koszyk.dodajProdukt(idProduktu, ilosc); }
+    public void dodajProdukt(int idProduktu, int ilosc) {
+        koszyk.dodajProdukt(idProduktu, ilosc);
+        zapiszKoszykJesliPrzypisany();
+    }
 
     @Override
     public Produkt[] pobierzZawartosc() { return koszyk.pobierzZawartosc(); }
 
     @Override
-    public void usunProduktZKoszyka(int idProduktu) { koszyk.usunProduktZKoszyka(idProduktu); }
+    public void usunProduktZKoszyka(int idProduktu) {
+        koszyk.usunProduktZKoszyka(idProduktu);
+        zapiszKoszykJesliPrzypisany();
+    }
 
     @Override
-    public void wyczysc() { koszyk.wyczysc(); }
+    public void wyczysc() {
+        koszyk.wyczysc();
+        zapiszKoszykJesliPrzypisany();
+    }
 
     @Override
     public double obliczLacznaCene() { return koszyk.obliczLacznaCene(); }
@@ -161,7 +192,17 @@ public class EncjaFasada implements IProdukt, IZamowienie, IKoszyk {
     }
     public void ustawKoszykUzytkownika(int idUzytkownika) {
         if (idUzytkownika <= 0) throw new IllegalArgumentException("Nieprawidłowe ID użytkownika");
+        koszyk = dao.pobierzKoszyk(idUzytkownika);
+        koszyk.setKatalog(this);
         koszyk.setIdUzytkownika(idUzytkownika);
+    }
+
+    public void zapiszLogAudytu(Integer idUzytkownika, String operacja) {
+        dao.zapiszLogAudytu(idUzytkownika, operacja);
+    }
+
+    private void zapiszKoszykJesliPrzypisany() {
+        if (koszyk.getIdUzytkownika() > 0) dao.zaktualizujKoszyk(koszyk);
     }
     @Override
     public void zmienMarke(int id, String nowaMarka) {
@@ -169,6 +210,11 @@ public class EncjaFasada implements IProdukt, IZamowienie, IKoszyk {
         if (p == null) throw new IllegalArgumentException("Nie znaleziono produktu: " + id);
         p.setMarka(nowaMarka);
         dao.zaktualizujProdukt(p);
+    }
+
+    @Override
+    public void zaktualizujProdukt(Produkt produkt) {
+        dao.zaktualizujProdukt(produkt);
     }
 
     @Override

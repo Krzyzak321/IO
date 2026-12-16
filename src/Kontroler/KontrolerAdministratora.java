@@ -78,6 +78,12 @@ public class KontrolerAdministratora extends KontrolerKlienta implements IKontro
         wymaganeObslugaProduktow().zmienMarkeProduktu(id, marka);
     }
 
+    public void zaktualizujProdukt(int id, String nazwa, double cena, String opis,
+                                   String kategoria, String marka) {
+        wymaganyAdministrator();
+        wymaganeObslugaProduktow().zaktualizujProdukt(id, nazwa, cena, opis, kategoria, marka);
+    }
+
     public void rozpatrzReklamacje(int idZgloszenia, boolean zaakceptowana) {
         wymaganyAdministrator();
         super.obslugaZamowien.rozpatrzReklamacje(idZgloszenia, zaakceptowana);

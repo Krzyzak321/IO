@@ -60,6 +60,17 @@ public class ObslugaProduktow {
         produkt.zmienMarke(id, marka);
     }
 
+    public void zaktualizujProdukt(int id, String nazwa, double cena, String opis,
+                                   String kategoria, String marka) {
+        Produkt znaleziony = wymaganyProdukt(id);
+        znaleziony.setNazwa(nazwa);
+        znaleziony.setCena(cena);
+        znaleziony.setOpis(opis == null ? "" : opis);
+        znaleziony.setKategoria(kategoria == null ? "" : kategoria);
+        znaleziony.setMarka(marka == null ? "" : marka);
+        produkt.zaktualizujProdukt(znaleziony);
+    }
+
     public void pobierzOferte() {
         Produkt[] produkty = produkt.pobierzWszystkie();
         if (produkty.length == 0) {

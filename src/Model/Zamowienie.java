@@ -9,6 +9,7 @@ public class Zamowienie {
     private String _status;
     private Uzytkownik _klient;
     private String _email;
+    private String _adres;
     private List<PozycjaZamowienia> _pozycje;
     private LocalDate _dataOtrzymania;
 
@@ -47,6 +48,14 @@ public class Zamowienie {
 
     public void setEmail(String email) {
         _email = email;
+    }
+
+    public String getAdres() {
+        return _adres;
+    }
+
+    public void setAdres(String adres) {
+        _adres = adres;
     }
 
     public LocalDate getDataOtrzymania() {
