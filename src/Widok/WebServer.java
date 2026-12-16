@@ -13,6 +13,7 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -236,9 +237,11 @@ public final class WebServer {
             exchange.getResponseHeaders().set("Allow", "GET, POST");
             send(exchange, 405, "text/plain; charset=utf-8", "Metoda niedozwolona");
         } catch (RuntimeException e) {
-            System.err.println("Błąd obsługi żądania " + exchange.getRequestURI() + ": " + e);
+            System.err.println("Błąd obsługi żądania " + exchange.getRequestURI());
+            e.printStackTrace(System.err);
             sendPage(exchange, session, 500, "Wystąpił błąd",
-                    "<p class=\"error\">Operacja nie powiodła się. Sprawdź połączenie z bazą i spróbuj ponownie.</p>");
+                    "<p class=\"error\">Operacja nie powiodła się: "
+                            + escape(describeFailure(e)) + "</p><p><a href=\"/koszyk\">Wróć do koszyka</a></p>");
         } finally {
             exchange.close();
         }
@@ -363,7 +366,8 @@ public final class WebServer {
                 content.append("<tr><td>").append(escape(line.product.getNazwa())).append("</td><td>")
                         .append(money(line.product.getCena())).append(" zł</td><td>")
                         .append(line.quantity).append("</td><td>").append(money(value)).append(" zł</td><td>")
-                        .append(formStart(session, "/koszyk/usun"))
+                        .append(formStart(session, "/koszyk/usun?idProduktu="
+                                + line.product.getIdProduktu()))
                         .append(hidden("idProduktu", Integer.toString(line.product.getIdProduktu())))
                         .append("<button class=\"secondary\" type=\"submit\">Usuń 1 szt.</button></form></td></tr>");
             }
@@ -398,7 +402,9 @@ public final class WebServer {
     }
 
     private static void removeFromCart(HttpExchange exchange, AppSession session) throws IOException {
-        int id = parsePositiveInt(readForm(exchange).get("idProduktu"), "Produkt");
+        Map<String, String> params = readForm(exchange);
+        Map<String, String> query = parseForm(exchange.getRequestURI().getRawQuery());
+        int id = parsePositiveInt(formValue(params, query, "idProduktu", "id"), "Produkt");
         session.model.usunProduktZKoszyka(id);
         audit(session, "Usunięto jedną sztukę produktu ID " + id + " z koszyka");
         redirect(exchange, "/koszyk");
@@ -1097,6 +1103,23 @@ public final class WebServer {
         if (value == null) return "";
         return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
                 .replace("\"", "&quot;").replace("'", "&#39;");
+    }
+
+    static String describeFailure(Throwable failure) {
+        Throwable cause = failure;
+        SQLException sqlException = null;
+        while (cause != null) {
+            if (cause instanceof SQLException sql) sqlException = sql;
+            if (cause.getCause() == cause) break;
+            cause = cause.getCause();
+        }
+        if (sqlException != null) {
+            String state = sqlException.getSQLState();
+            return "Błąd bazy danych"
+                    + (state == null ? "" : " (SQLSTATE " + state + ")")
+                    + ": " + sqlException.getMessage();
+        }
+        return cause == null ? failure.getMessage() : cause.getMessage();
     }
 
     private static final class CartLine {

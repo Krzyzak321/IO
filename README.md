@@ -24,6 +24,12 @@ działa na innym porcie. Konto `admin_app` ma pełne uprawnienia; role
 `KLIENT`, `ADMINISTRATOR` i `MAGAZYNIER` są sprawdzane przez aplikację. Nie
 uruchamiaj tego wariantu z kontem `klient_app` ani `magazynier_app`.
 
+Jeśli składanie zamówienia zgłosi błąd bazy, uruchom w DataGrip
+`database/diagnostyka.sql` na tym samym połączeniu. Skrypt jest tylko do odczytu:
+sprawdza wymagane kolumny, widoki, parametry procedury i uprawnienia aktualnego
+konta. Komunikat błędu w aplikacji zawiera teraz SQLSTATE i szczegółowy komunikat
+serwera, jeśli problem pochodzi z bazy.
+
 ## Uruchomienie
 
 W IntelliJ wybierz klasę `Widok.WebServer` i uruchom ją po ustawieniu zmiennych
