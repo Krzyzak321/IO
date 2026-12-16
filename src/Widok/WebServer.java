@@ -413,8 +413,8 @@ public final class WebServer {
         StringBuilder content = new StringBuilder("<section class=\"panel\"><h2>Podsumowanie</h2>")
                 .append(renderCartSummary(session.model.pobierzZawartosc()))
                 .append("<h2>Dane zamówienia</h2>").append(formStart(session, "/zamowienie/utworz"))
-                .append("<label>E-mail do potwierdzenia <input type=\"email\" name=\"email\" maxlength=\"100\" required></label>")
-                .append("<label>Adres dostawy <input name=\"adres\" maxlength=\"255\" required></label>")
+                .append("<label>E-mail do potwierdzenia <input type=\"email\" name=\"email\" maxlength=\"100\" autocomplete=\"email\" required></label>")
+                .append("<label>Adres dostawy <input name=\"adres\" maxlength=\"255\" autocomplete=\"street-address\" required></label>")
                 .append("<button type=\"submit\">Utwórz zamówienie</button></form>")
                 .append("<p><a href=\"/koszyk\">Wróć do koszyka</a></p></section>");
         sendPage(exchange, session, 200, "Podsumowanie zamówienia", content.toString());
@@ -422,8 +422,9 @@ public final class WebServer {
 
     private static void createOrder(HttpExchange exchange, AppSession session) throws IOException {
         Map<String, String> params = readForm(exchange);
-        String email = required(params.get("email"), "E-mail");
-        String address = required(params.get("adres"), "Adres dostawy");
+        Map<String, String> query = parseForm(exchange.getRequestURI().getRawQuery());
+        String email = required(formValue(params, query, "email"), "E-mail");
+        String address = required(formValue(params, query, "adres"), "Adres dostawy");
         session.client.utworzZamowienie(email, address);
         int orderId = session.model.wezId();
         audit(session, "Utworzono zamówienie nr " + orderId);
@@ -434,6 +435,12 @@ public final class WebServer {
                 + escape(email) + "\" required></label><button type=\"submit\">Potwierdź płatność</button></form>"
                 + "<p><a href=\"/historia\">Moje zamówienia</a></p></section>";
         sendPage(exchange, session, 201, "Zamówienie utworzone", content);
+    }
+
+    static String formValue(Map<String, String> body, Map<String, String> query, String name) {
+        String value = body.get(name);
+        if (value == null || value.isBlank()) value = query.get(name);
+        return value;
     }
 
     private static void pay(HttpExchange exchange, AppSession session) throws IOException {
@@ -459,7 +466,8 @@ public final class WebServer {
             content = "<section class=\"panel\"><h2>Potwierdzenie zamówienia nr " + id + "</h2><p>Status: "
                     + escape(order.getStatus()) + "</p><p>Kwota: "
                     + money(order.obliczLacznaCene()) + " zł</p><p>Wysłano na: "
-                    + escape(order.getEmail()) + "</p></section>";
+                    + escape(order.getEmail()) + "</p><p>Adres dostawy: "
+                    + escape(order.getAdres()) + "</p></section>";
         }
         sendPage(exchange, session, 200, "Potwierdzenie", content);
     }
@@ -840,7 +848,8 @@ public final class WebServer {
     }
 
     private static String formStart(AppSession session, String action) {
-        return "<form method=\"post\" action=\"" + escape(action) + "\">" + hidden("_csrf", session.csrf);
+        return "<form method=\"post\" enctype=\"application/x-www-form-urlencoded\" action=\""
+                + escape(action) + "\">" + hidden("_csrf", session.csrf);
     }
 
     private static String hidden(String name, String value) {

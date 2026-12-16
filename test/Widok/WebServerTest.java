@@ -27,4 +27,14 @@ class WebServerTest {
         assertThrows(IllegalArgumentException.class,
                 () -> WebServer.parseCartQuantity(Map.of("ilosc", "abc"), Map.of()));
     }
+
+    @Test
+    void orderFieldsPreferSubmittedBodyAndCanFallBackToQuery() {
+        assertEquals("klient@example.com",
+                WebServer.formValue(Map.of("email", "klient@example.com"), Map.of(), "email"));
+        assertEquals("ul. Rowerowa 1",
+                WebServer.formValue(Map.of(), Map.of("adres", "ul. Rowerowa 1"), "adres"));
+        assertEquals("ul. Rowerowa 1",
+                WebServer.formValue(Map.of("adres", ""), Map.of("adres", "ul. Rowerowa 1"), "adres"));
+    }
 }
