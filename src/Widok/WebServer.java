@@ -312,7 +312,7 @@ public final class WebServer {
         Map<String, String> params = readForm(exchange);
         Uzytkownik user = session.accounts.zaloguj(params.get("login"), params.get("haslo"));
         session.setUser(user);
-        rotateSession(exchange, session);
+        rotateSession(exchange, session, false);
         audit(session, "Logowanie");
         redirect(exchange, "/");
     }
@@ -331,7 +331,7 @@ public final class WebServer {
         Map<String, String> params = readForm(exchange);
         Uzytkownik user = session.accounts.zarejestruj(params.get("login"), params.get("haslo"));
         session.setUser(user);
-        rotateSession(exchange, session);
+        rotateSession(exchange, session, false);
         audit(session, "Rejestracja konta");
         redirect(exchange, "/");
     }
@@ -339,7 +339,7 @@ public final class WebServer {
     private static void logout(HttpExchange exchange, AppSession session) throws IOException {
         if (session.user != null) audit(session, "Wylogowanie");
         session.setUser(null);
-        rotateSession(exchange, session);
+        rotateSession(exchange, session, true);
         redirect(exchange, "/");
     }
 
@@ -847,6 +847,7 @@ public final class WebServer {
         exchange.getResponseHeaders().set("Content-Type", contentType);
         exchange.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
         exchange.getResponseHeaders().set("Referrer-Policy", "same-origin");
+        exchange.getResponseHeaders().set("Cache-Control", "no-store, no-cache, must-revalidate");
         exchange.getResponseHeaders().set("Content-Security-Policy",
                 "default-src 'self'; style-src 'self'; form-action 'self'; frame-ancestors 'none'");
         exchange.sendResponseHeaders(status, bytes.length);
@@ -857,6 +858,7 @@ public final class WebServer {
 
     private static void redirect(HttpExchange exchange, String path) throws IOException {
         exchange.getResponseHeaders().set("Location", path);
+        exchange.getResponseHeaders().set("Cache-Control", "no-store");
         exchange.sendResponseHeaders(303, -1);
     }
 
@@ -876,10 +878,10 @@ public final class WebServer {
         return session;
     }
 
-    private static void rotateSession(HttpExchange exchange, AppSession session) {
+    private static void rotateSession(HttpExchange exchange, AppSession session, boolean rotateCsrf) {
         SESSIONS.remove(session.id, session);
         session.id = UUID.randomUUID().toString();
-        session.csrf = UUID.randomUUID().toString();
+        if (rotateCsrf) session.csrf = UUID.randomUUID().toString();
         SESSIONS.put(session.id, session);
         exchange.getResponseHeaders().set("Set-Cookie",
                 COOKIE_NAME + "=" + session.id + "; Path=/; HttpOnly; SameSite=Lax");
