@@ -1,0 +1,1741 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[polish]{babel}
+\usepackage[margin=2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue,
+    citecolor=black
+}
+\setcounter{tocdepth}{3}
+\setcounter{secnumdepth}{3}
+\renewcommand{\contentsname}{Spis treści}
+\renewcommand{\listfigurename}{Spis rysunków}
+\renewcommand{\listtablename}{Spis tabel}
+\renewcommand{\lstlistlistingname}{Spis listingów}
+\renewcommand{\lstlistingname}{Listing}
+\captionsetup{labelsep=period}
+
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny,
+    keywordstyle=\color{blue},
+    commentstyle=\color{green!50!black},
+    stringstyle=\color{red!70!black},
+    showstringspaces=false,
+    captionpos=b
+}
+
+% Przed oddaniem uzupełnij prowadzącego, e-mail i ocenę.
+\newcommand{\autorA}{Kacper Krzyżanowski, 284440}
+\newcommand{\autorB}{Maciej Lada, 284534}
+\newcommand{\przedmiot}{Projekt z baz danych}
+\newcommand{\uczelnia}{Politechnika Wrocławska\\Wydział Informatyki i Telekomunikacji}
+\newcommand{\prowadzacy}{\textit{Do uzupełnienia}}
+\newcommand{\screenshotplaceholder}[1]{%
+    \begin{figure}[H]
+        \centering
+        \fbox{\parbox[c][5cm][c]{0.88\linewidth}{\centering #1}}
+        \caption{Miejsce na zrzut ekranu: #1}
+    \end{figure}
+}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    {\large \uczelnia\par}
+    \vspace{2.5cm}
+    {\Large \przedmiot\par}
+    \vspace{1.5cm}
+    {\huge\bfseries Bazodanowy system obsługi sklepu\\
+    z częściami rowerowymi\par}
+    \vspace{1.2cm}
+    {\large System Zarządzania Sklepem z Częściami Rowerowymi\par}
+    \vfill
+    \begin{flushright}
+        \begin{tabular}{rl}
+            Autor 1: & \autorA\\
+            Autor 2: & \autorB\\
+            Prowadzący zajęcia: & \prowadzacy\\
+            E-mail: & \textit{Do uzupełnienia}\\
+            Ocena pracy: & \textit{Do uzupełnienia}\\
+        \end{tabular}
+    \end{flushright}
+    \vfill
+    {\large \today\par}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{Spis rysunków}
+\listoffigures
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{Spis tabel}
+\listoftables
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{Spis listingów}
+\lstlistoflistings
+\clearpage
+
+\section{Wstęp}
+
+\subsection{Cel projektu}
+Celem projektu jest zaprojektowanie relacyjnej bazy danych oraz implementacja
+lokalnej aplikacji internetowej wspomagającej obsługę sklepu z częściami
+rowerowymi. Aplikacja umożliwia przeglądanie oferty, zarządzanie koszykiem
+i zamówieniami, prowadzenie katalogu produktów oraz obsługę stanów magazynowych,
+użytkowników, zwrotów i reklamacji.
+
+\subsection{Zakres projektu}
+System składa się z serwera HTTP napisanego w Javie, warstwy logiki
+aplikacyjnej oraz relacyjnej bazy MariaDB/MySQL. Interfejs jest obsługiwany
+w przeglądarce pod adresem lokalnym. Płatność jest symulowana: aplikacja
+zmienia status zamówienia w bazie, ale nie komunikuje się z operatorem
+płatności ani nie wysyła wiadomości e-mail.
+
+Opis w dokumencie odzwierciedla kod gałęzi \texttt{feature/ui-mysql-tests}.
+Niektóre elementy z pierwotnego szkicu, takie jak wybór waluty, nie są
+zaimplementowane i nie są przedstawiane jako działające funkcje.
+
+\paragraph{Klient i miejsce wdrożenia.}
+Klientem systemu jest sklep rowerowy prowadzący sprzedaż części i akcesoriów.
+Docelowe środowisko projektu to jeden lokalny komputer z graficznym
+interfejsem użytkownika, na którym uruchomione są aplikacja i usługa bazy
+danych. Serwer HTTP wiąże się z interfejsem loopback; aplikacja nie jest
+wdrożona jako publiczny sklep internetowy.
+
+\paragraph{Użytkownicy i odpowiedzialność.}
+System rozróżnia Gościa, Klienta, Administratora i Magazyniera. W docelowym
+modelu Administrator zarządza sklepem i danymi kont, natomiast Magazynier
+obsługuje stan towarów. Dane osobowe i sprzedażowe powinny być przetwarzane
+zgodnie z regulaminem sklepu oraz właściwymi przepisami o ochronie konsumenta
+i danych osobowych; niniejszy projekt nie stanowi audytu zgodności prawnej.
+
+\paragraph{Założenia handlowe.}
+Wymagania projektu zakładają możliwość zgłoszenia odstąpienia od zakupu
+w ciągu 14 dni od otrzymania towaru oraz reklamację w ciągu 2 lat,
+rozpatrywaną przez Administratora. W aplikacji terminy są liczone od zapisanej
+daty odbioru zamówienia.
+
+\section{Analiza wymagań}
+
+\subsection{Opis działania i schemat logiczny systemu}
+System obsługuje sklep sprzedający części i akcesoria rowerowe. Gość może
+przeglądać ofertę, filtrować produkty, wyszukiwać je oraz utworzyć konto.
+Po zalogowaniu Klient dodaje produkty do trwałego koszyka, składa zamówienie,
+opłaca je w lokalnej symulacji, sprawdza historię, a po zarejestrowanym
+odbiorze może zgłosić zwrot lub reklamację. Administrator prowadzi katalog
+i konta, rozpatruje reklamacje oraz zapisuje odbiór. Magazynier sprawdza
+i aktualizuje zapasy.
+
+Typowy przepływ zakupu obejmuje przeglądanie oferty, dodanie produktu do
+koszyka, utworzenie zamówienia, osobną symulację płatności i wyświetlenie
+potwierdzenia po opłaceniu. Anulowanie jest dostępne z historii dla
+zamówienia nieopłaconego; w tej operacji system przywraca stan magazynowy.
+Po utworzeniu zamówienia koszyk jest czyszczony. Przeglądanie oferty jest
+dostępne bez logowania, a wszystkie operacje zmieniające dane wymagają
+zalogowanego użytkownika z właściwą rolą.
+
+\begin{figure}[H]
+    \centering
+    \resizebox{0.96\linewidth}{!}{%
+    \begin{tikzpicture}[
+        block/.style={rectangle, draw, rounded corners, minimum width=4.1cm,
+            minimum height=1cm, align=center},
+        arrow/.style={-{Stealth}, thick},
+        node distance=1.5cm
+    ]
+        \node[block] (browser) {Przeglądarka\\HTML i formularze};
+        \node[block, below=of browser] (server) {Serwer WWW\\Java HttpServer};
+        \node[block, below=of server] (logic) {Logika aplikacji\\Kontrolery, usługi i model};
+        \node[block, below=of logic] (db) {MariaDB/MySQL\\JDBC};
+        \draw[arrow] (browser) -- node[right]{HTTP, lokalnie} (server);
+        \draw[arrow] (server) -- (logic);
+        \draw[arrow] (logic) -- node[right]{MariaDB Connector/J} (db);
+    \end{tikzpicture}
+    }
+    \caption{Schemat logiczny komunikacji pomiędzy głównymi elementami systemu}
+    \label{fig:logical-system}
+\end{figure}
+
+\subsection{Wymagania funkcjonalne}
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.5cm}
+                  >{\raggedright\arraybackslash}p{8.4cm}
+                  >{\raggedright\arraybackslash}p{3.5cm}}
+\caption{Wymagania funkcjonalne oraz ich realizacja}\label{tab:wymagania}\\
+\toprule
+\textbf{ID} & \textbf{Treść wymagania} & \textbf{Stan w kodzie}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Treść wymagania} & \textbf{Stan w kodzie}\\
+\midrule
+\endhead
+F01 & Przechowywanie danych o produktach, użytkownikach, zamówieniach,
+zwrotach i reklamacjach w relacyjnej bazie. & Zrealizowane w MariaDB/MySQL.\\
+F02 & Gość przegląda, filtruje i wyszukuje produkty. & Zrealizowane; filtry
+obejmują kategorię i maksymalną cenę, wyszukiwanie nazwę, opis i markę.\\
+F03 & Użytkownik rejestruje się, loguje i wylogowuje; konto zawiera hasło
+i rolę. & Zrealizowane; hasła są haszowane.\\
+F04 & Klient dodaje produkty do koszyka i składa zamówienie; zamówienie
+i zmiana stanu magazynowego są spójne transakcyjnie. & Zrealizowane przez
+procedurę SQL.\\
+F05 & Klient przegląda historię oraz zgłasza zwroty i reklamacje. &
+Zrealizowane z kontrolą właściciela, statusu i terminu.\\
+F06 & Administrator wykonuje operacje CRUD na kontach i rolach. &
+Zrealizowane w panelu administratora.\\
+F07 & Administrator zarządza produktami, ceną, opisem, nazwą, kategorią
+i marką. & Zrealizowane; zmiana stanu odbywa się osobno przez magazyniera.\\
+F08 & Magazynier zarządza stanem magazynu, a operacje są rejestrowane. &
+Stan jest zmieniany; wybrane operacje zapisują się w logu audytu.\\
+F09 & Magazynier sprawdza stan magazynu przez widok lub raport. &
+Panel magazyniera wyświetla stany; w bazie zdefiniowano także widok stanu.\\
+F10 & Zwrot jest dozwolony do 14 dni od otrzymania zamówienia. &
+Kontrola w logice aplikacji; termin liczony od daty odbioru.\\
+F11 & Reklamacja jest dozwolona do 2 lat od odbioru i wymaga decyzji
+Administratora. & Kontrola terminu w triggerze, decyzja w panelu.\\
+\bottomrule
+\end{longtable}
+
+\subsubsection{Diagram przypadków użycia}
+
+\subsubsection*{Diagram użytkowników}
+Poniższy diagram przedstawia hierarchię ról w systemie. Klient dziedziczy uprawnienia Gościa, natomiast Administrator dziedziczy uprawnienia Klienta. Magazynier jest niezależnym aktorem.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        actor/.style={rectangle, draw, rounded corners, minimum width=3cm, minimum height=1cm, align=center},
+        inh/.style={-{Triangle[open]}, thick},
+        node distance=1.5cm and 3cm
+    ]
+        \node[actor] (gosc) {Gość};
+        \node[actor, below=of gosc] (klient) {Klient};
+        \node[actor, below=of klient] (admin) {Administrator};
+        \node[actor, right=of klient] (magazynier) {Magazynier};
+
+        \draw[inh] (klient) -- (gosc);
+        \draw[inh] (admin) -- (klient);
+    \end{tikzpicture}
+    \caption{Diagram użytkowników systemu}
+    \label{fig:diagram-uzytkownikow}
+\end{figure}
+
+Tabela przedstawiająca identyfikatory przypadków użycia możliwych do zainicjalizowania przez poszczególnych aktorów.
+
+\begin{table}[H]
+\centering
+\caption{Przypadki użycia z podziałem na aktorów}
+\begin{tabular}{|c|c|}
+\hline
+\textbf{Aktor}                                 & \textbf{Przypadek uzycia} \\ \hline
+\multirow{5}{*}{Gość + Klient + Administrator} & PU01                      \\ \cline{2-2} 
+                                               & PU01a                     \\ \cline{2-2} 
+                                               & PU01b                     \\ \cline{2-2} 
+                                               & PU02                      \\ \cline{2-2} 
+                                               & PU02a                     \\ \hline
+\multirow{9}{*}{Klient + Administrator}        & PU03                      \\ \cline{2-2} 
+                                               & PU04                      \\ \cline{2-2} 
+                                               & PU05                      \\ \cline{2-2} 
+                                               & PU05a                     \\ \cline{2-2} 
+                                               & PU05b                     \\ \cline{2-2} 
+                                               & PU05c                     \\ \cline{2-2} 
+                                               & PU06                      \\ \cline{2-2} 
+                                               & PU06a                     \\ \cline{2-2} 
+                                               & PU06b                     \\ \hline
+\multirow{5}{*}{Administrator}                 & PU07                      \\ \cline{2-2} 
+                                               & PU08                      \\ \cline{2-2} 
+                                               & PU08a                     \\ \cline{2-2} 
+                                               & PU08b                     \\ \cline{2-2} 
+                                               & PU08c                     \\ \hline
+\multirow{4}{*}{Magazynier}                    & PU09                      \\ \cline{2-2} 
+                                               & PU09a                     \\ \cline{2-2} 
+                                               & PU09b                     \\ \cline{2-2} 
+                                               & PU10                      \\ \hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{Przypadki użycia.jpg}
+    \caption{Diagram przypadków użycia dla Systemu Zarządzania Sklepem z Częściami Rowerowymi}
+    \label{fig:placeholder}
+\end{figure}
+
+\subsubsection{Scenariusze wybranych przypadków użycia}
+
+\subsubsection*{PU01. Przeglądanie oferty}
+\textbf{\underline{Cel:}} Zapoznanie się z asortymentem sklepu przez użytkownika.
+
+\textbf{\underline{Warunki wstępne:}}
+\begin{itemize}
+    \item Inicjacja przez Gościa.
+    \item Gość ma dostęp do systemu.
+\end{itemize}
+
+\textbf{\underline{Warunki końcowe:}}
+\begin{itemize}
+    \item Wyświetlono listę dostępnych produktów.
+    \item Spełniono wymaganie F02.
+\end{itemize}
+
+\textbf{\underline{Scenariusz:}}
+\begin{enumerate}
+    \item Gość wybiera opcję przeglądania oferty.
+    \item System pobiera listę dostępnych produktów z bazy danych.
+    \item Jeśli lista produktów nie jest pusta: \\
+    3.1 System wyświetla listę produktów. \\
+    3.2 Jeśli Gość wybierze filtrowanie, realizowany jest PU01a. Filtrowanie oferty. \\
+    3.3 Jeśli Gość wybierze wyszukiwanie, realizowany jest PU01b. Wyszukiwanie produktu. \\
+    \item W przeciwnym razie: \\
+    4.1 System informuje o braku dostępnych produktów.
+\end{enumerate}
+
+\subsubsection*{PU01a. Filtrowanie oferty}
+\textbf{\underline{Cel:}} Zawężenie listy produktów według wybranych kryteriów.
+
+\textbf{\underline{Warunki wstępne:}}
+\begin{itemize}
+    \item Inicjacja przez Gościa.
+    \item PU01a jest realizowany jako rozszerzenie PU01, gdy Gość wybierze filtrowanie.
+\end{itemize}
+
+\textbf{\underline{Warunki końcowe:}}
+\begin{itemize}
+    \item Wyświetlono listę produktów spełniających kryteria.
+    \item Spełniono wymaganie F02.
+\end{itemize}
+
+\textbf{\underline{Scenariusz:}}
+\begin{enumerate}
+    \item Gość wybiera kryteria filtrowania, np. kategorię lub cenę.
+    \item System zawęża listę produktów.
+    \item Jeśli istnieją produkty spełniające kryteria: \\
+    3.1 System wyświetla zawężoną listę.
+    \item W przeciwnym razie: \\
+    4.1 System informuje o braku produktów spełniających kryteria. \\
+    4.2 System umożliwia ponowny wybór kryteriów filtrowania (powrót do kroku 1)
+\end{enumerate}
+
+\subsubsection*{PU01b. Wyszukiwanie produktu}
+\textbf{\underline{Cel:}} Znalezienie produktu na podstawie frazy wyszukiwania.
+
+\textbf{\underline{Warunki wstępne:}}
+\begin{itemize}
+    \item Inicjacja przez Gościa.
+    \item PU01b jest realizowany jako rozszerzenie PU01, gdy Gość wybierze wyszukiwanie.
+\end{itemize}
+
+\textbf{\underline{Warunki końcowe:}}
+\begin{itemize}
+    \item Wyświetlono produkty pasujące do frazy.
+    \item Spełniono wymaganie F02.
+\end{itemize}
+
+\textbf{\underline{Scenariusz:}}
+\begin{enumerate}
+    \item Gość wpisuje frazę wyszukiwania.
+    \item System wyszukuje produkty.
+    \item Jeśli znaleziono produkty: \\
+    3.1 System wyświetla pasujące produkty.
+    \item W przeciwnym razie: \\
+    4.1 System informuje o braku wyników wyszukiwania. \\
+    4.2 System umożliwia ponowne wprowadzenie frazy wyszukiwania. (powrót do kroku 1)
+\end{enumerate}
+
+\subsubsection*{PU02. Logowanie}
+\textbf{\underline{Cel:}} Uwierzytelnienie użytkownika w systemie.
+
+\textbf{\underline{Warunki wstępne:}}
+\begin{itemize}
+    \item Inicjacja przez Gościa.
+    \item Gość posiada aktywne konto w systemie.
+\end{itemize}
+
+\textbf{\underline{Warunki końcowe:}}
+\begin{itemize}
+    \item Użytkownik został zalogowany jako Klient.
+    \item Spełniono wymaganie F03.
+\end{itemize}
+
+\textbf{\underline{Scenariusz:}}
+\begin{enumerate}
+    \item Gość wybiera opcję logowania.
+    \item Gość wprowadza login i hasło.
+    \item System weryfikuje poprawność danych.
+    \item Jeśli dane są poprawne: \\
+    4.1 System loguje użytkownika i nadaje mu uprawnienia Klienta.
+    \item W przeciwnym razie: \\
+    5.1 System informuje o błędnych danych logowania. \\
+    5.2 System umożliwia ponowne wprowadzenie danych w formularzu (powrót do kroku 2).
+\end{enumerate}
+
+\subsubsection*{PU02a. Rejestracja}
+\textbf{\underline{Cel:}} Utworzenie nowego konta użytkownika.
+
+\textbf{\underline{Warunki wstępne:}}
+\begin{itemize}
+    \item Inicjacja przez Gościa.
+\end{itemize}
+
+\textbf{\underline{Warunki końcowe:}}
+\begin{itemize}
+    \item Utworzono nowe konto użytkownika.
+    \item Spełniono wymaganie F03.
+\end{itemize}
+
+\textbf{\underline{Scenariusz:}}
+\begin{enumerate}
+    \item Gość wybiera opcję rejestracji.
+    \item Gość wprowadza wymagane dane.
+    \item Gość zatwierdza rejestrację.
+    \item Jeśli login jest dostępny: \\
+    4.1 System tworzy konto.
+    \item W przeciwnym razie: \\
+    5.1 System informuje o zajętym loginie. \\
+    5.2 System umożliwia ponowne wprowadzenie danych w formularzu (powrót do kroku 2).
+\end{enumerate}
+
+\subsubsection*{PU03. Wylogowanie się}
+\textbf{\underline{Cel:}} Zakończenie sesji użytkownika.
+
+\textbf{\underline{Warunki wstępne:}}
+\begin{itemize}
+    \item Inicjacja przez Klienta.
+    \item Klient jest zalogowany.
+\end{itemize}
+
+\textbf{\underline{Warunki końcowe:}}
+\begin{itemize}
+    \item Sesja użytkownika została zakończona.
+    \item Spełniono wymaganie F03.
+\end{itemize}
+
+\textbf{\underline{Scenariusz:}}
+\begin{enumerate}
+    \item Klient wybiera opcję wylogowania.
+    \item System kończy sesję i przekierowuje do widoku Gościa.
+\end{enumerate}
+
+\subsubsection*{PU04. Dodawanie produktu do koszyka}
+\textbf{\underline{Cel:}} Umieszczenie wybranego produktu w koszyku zakupowym.
+
+\textbf{\underline{Warunki wstępne:}}
+\begin{itemize}
+    \item Inicjacja przez Klienta.
+    \item Klient jest zalogowany.
+\end{itemize}
+
+\textbf{\underline{Warunki końcowe:}}
+\begin{itemize}
+    \item Produkt został dodany do koszyka.
+    \item Spełniono wymaganie F04.
+\end{itemize}
+
+\textbf{\underline{Scenariusz:}}
+\begin{enumerate}
+    \item Klient wybiera produkt z oferty.
+    \item Klient wybiera opcję ,,Dodaj do koszyka''.
+    \item Jeśli produkt jest dostępny w magazynie: \\
+    3.1 System dodaje produkt do koszyka i aktualizuje jego stan w koszyku. \\
+    3.2 Jeśli Klient wybierze natychmiastowe złożenie zamówienia, realizowany jest PU05. Składanie zamówienia.\\
+    3.3 W przeciwnym przypadku Powrót do przeglądania oferty
+    \item W przeciwnym razie system informuje o braku możliwości dodania produktu.\\
+    4.1 System umożliwia wybranie innego produktu. (powrót do kroku 1)
+\end{enumerate}
+
+\subsubsection*{PU05. Składanie zamówienia}
+\textbf{\underline{Cel:}} Finalizacja zakupu produktów zgromadzonych w koszyku.
+
+\textbf{\underline{Warunki wstępne:}}
+\begin{itemize}
+    \item Inicjacja przez Klienta.
+    \item Klient jest zalogowany.
+\end{itemize}
+
+\textbf{\underline{Warunki końcowe:}}
+\begin{itemize}
+    \item Zarejestrowano zamówienie w systemie.
+    \item Zrealizowano PU05c. Wyświetlenie potwierdzenia złożenia zamówienia.
+    \item Spełniono wymaganie F04.
+\end{itemize}
+
+\textbf{\underline{Scenariusz:}}
+\begin{enumerate}
+    \item Klient przechodzi do widoku koszyka.
+    \item Klient wybiera opcję ,,Złóż zamówienie''.
+    \item System wyświetla podsumowanie zamówienia.
+    \item Jeśli Klient wybierze anulowanie, realizowany jest PU05a. Anulowanie zakupu.
+    \item Jeśli Klient zmieni walutę, realizowany jest PU05b. Wybór waluty.
+    \item Klient zatwierdza złożenie zamówienia.
+    \item Jeśli koszyk nie jest pusty i produkty są dostępne: \\
+    7.1 System rejestruje zamówienie i aktualizuje stan magazynowy. \\
+    7.2 System realizuje PU05c. Wyświetlenie potwierdzenia złożenia zamówienia.
+    \item W przeciwnym razie: \\
+    8.1 System informuje o niemożności złożenia zamówienia. \\
+    8.2 System umożliwia powrót do widoku koszyka w celu modyfikacji zawartości (powrót do kroku 1).
+\end{enumerate}
+
+\subsubsection*{PU05a. Anulowanie zakupu}
+\textbf{\underline{Cel:}} Rezygnacja z finalizacji zamówienia.
+
+\textbf{\underline{Warunki wstępne:}}
+\begin{itemize}
+    \item Inicjacja przez Klienta.
+    \item PU05a jest realizowany jako rozszerzenie PU05, gdy Klient wybierze anulowanie.
+\end{itemize}
+
+\textbf{\underline{Warunki końcowe:}}
+\begin{itemize}
+    \item Zamówienie nie zostało zarejestrowane.
+    \item System powraca do widoku koszyka.
+\end{itemize}
+
+\textbf{\underline{Scenariusz:}}
+\begin{enumerate}
+    \item Klient wybiera opcję anulowania.
+    \item System nie rejestruje zamówienia.
+    \item System powraca do widoku koszyka.
+\end{enumerate}
+
+\subsubsection*{PU05b. Wybór waluty}
+\textbf{\underline{Cel:}} Zmiana waluty rozliczenia zamówienia.
+
+\textbf{\underline{Warunki wstępne:}}
+\begin{itemize}
+    \item Inicjacja przez Klienta.
+    \item PU05b jest realizowany jako rozszerzenie PU05, gdy Klient zmieni walutę.
+\end{itemize}
+
+\textbf{\underline{Warunki końcowe:}}
+\begin{itemize}
+    \item Wartość zamówienia została przeliczona na wybraną walutę.
+\end{itemize}
+
+\textbf{\underline{Scenariusz:}}
+\begin{enumerate}
+    \item Klient wybiera walutę rozliczeniową.
+    \item Jeśli waluta jest dostępna: \\
+    2.1 System przelicza wartość zamówienia i wyświetla nową wartość.
+    2.2 Powrót do zaktualizowanego widoku podsumowania zamówienia.
+    \item W przeciwnym razie: \\
+    3.1 System informuje o niedostępności waluty. \\
+    3.2 System umożliwia ponowny wybór waluty (powrót do kroku 1).
+\end{enumerate}
+
+\subsubsection*{PU05c. Wyświetlenie potwierdzenia złożenia zamówienia}
+\textbf{\underline{Cel:}} Poinformowanie Klienta o pomyślnym złożeniu zamówienia.
+
+\textbf{\underline{Warunki wstępne:}}
+\begin{itemize}
+    \item Inicjacja przez PU05. Składanie zamówienia.
+    \item Zamówienie zostało zarejestrowane.
+\end{itemize}
+
+\textbf{\underline{Warunki końcowe:}}
+\begin{itemize}
+    \item Wyświetlono potwierdzenie z numerem zamówienia.
+\end{itemize}
+
+\textbf{\underline{Scenariusz:}}
+\begin{enumerate}
+    \item System pobiera numer zarejestrowanego zamówienia.
+    \item System wyświetla komunikat o pomyślnym złożeniu zamówienia wraz z jego numerem.
+\end{enumerate}
+
+\subsubsection*{PU06. Przeglądanie historii zamówień}
+\textbf{\underline{Cel:}} Przeglądanie przez Klienta listy złożonych zamówień.
+
+\textbf{\underline{Warunki wstępne:}}
+\begin{itemize}
+    \item Inicjacja przez Klienta.
+    \item Klient jest zalogowany.
+\end{itemize}
+
+\textbf{\underline{Warunki końcowe:}}
+\begin{itemize}
+    \item Wyświetlono historię zamówień.
+    \item Spełniono wymaganie F05.
+\end{itemize}
+
+\textbf{\underline{Scenariusz:}}
+\begin{enumerate}
+    \item Klient wybiera opcję historii zamówień.
+    \item System pobiera listę zamówień przypisanych do konta Klienta.
+    \item Jeśli klient ma zamówienia: \\
+    3.1 System wyświetla historię zamówień. \\
+    3.2 Jeśli Klient wybierze reklamację, realizowany jest PU06a. Reklamacja. \\
+    3.3 Jeśli Klient wybierze zwrot, realizowany jest PU06b. Zwrot.
+    \item W przeciwnym razie: \\
+    4.1 System informuje o braku zamówień. \\
+    4.2 System umożliwia wybranie innego zamówienia z historii. (powrót do kroku 1)
+\end{enumerate}
+
+\subsubsection*{PU06a. Reklamacja}
+\textbf{\underline{Cel:}} Zgłoszenie reklamacji produktu z zamówienia.
+
+\textbf{\underline{Warunki wstępne:}}
+\begin{itemize}
+    \item Inicjacja przez Klienta.
+    \item PU06a jest realizowany jako rozszerzenie PU06, gdy Klient wybierze reklamację.
+\end{itemize}
+
+\textbf{\underline{Warunki końcowe:}}
+\begin{itemize}
+    \item Zarejestrowano zgłoszenie reklamacyjne.
+    \item Spełniono wymaganie F05.
+\end{itemize}
+
+\textbf{\underline{Scenariusz:}}
+\begin{enumerate}
+    \item Klient wybiera zamówienie i produkt.
+    \item Klient podaje powód reklamacji.
+    \item System sprawdza termin reklamacji.
+    \item Jeśli termin jest zachowany: \\
+    4.1 System rejestruje zgłoszenie reklamacyjne i przekazuje je do akceptacji Administratora. Spełniono wymaganie N06.
+    \item W przeciwnym razie: \\
+    5.1 System informuje o braku możliwości reklamacji. \\
+    5.2 System umożliwia ponowny wybór zamówienia i produktu. (powrót do kroku 1)
+\end{enumerate}
+
+\subsubsection*{PU06b. Zwrot}
+\textbf{\underline{Cel:}} Zgłoszenie zwrotu produktu z zamówienia.
+
+\textbf{\underline{Warunki wstępne:}}
+\begin{itemize}
+    \item Inicjacja przez Klienta.
+    \item PU06b jest realizowany jako rozszerzenie PU06, gdy Klient wybierze zwrot.
+\end{itemize}
+
+\textbf{\underline{Warunki końcowe:}}
+\begin{itemize}
+    \item Zarejestrowano zgłoszenie zwrotu.
+    \item Spełniono wymaganie F05.
+\end{itemize}
+
+\textbf{\underline{Scenariusz:}}
+\begin{enumerate}
+    \item Klient wybiera zamówienie i produkt.
+    \item System sprawdza termin zwrotu.
+    \item Jeśli termin jest zachowany: \\
+    3.1 System rejestruje zgłoszenie zwrotu i informuje Klienta o przyjęciu zgłoszenia. Spełniono wymaganie N05.
+    \item W przeciwnym razie: \\
+    4.1 System informuje o braku możliwości zwrotu. \\
+    4.2 System umożliwia ponowny wybór zamówienia i produktu. (powrót do kroku 1)
+\end{enumerate}
+
+\subsubsection*{PU07. Zarządzanie użytkownikami}
+\textbf{\underline{Cel:}} Zarządzanie kontami użytkowników w systemie.
+
+\textbf{\underline{Warunki wstępne:}}
+\begin{itemize}
+    \item Inicjacja przez Administratora.
+    \item Administrator jest zalogowany.
+\end{itemize}
+
+\textbf{\underline{Warunki końcowe:}}
+\begin{itemize}
+    \item Konta użytkowników zostały zaktualizowane.
+    \item Spełniono wymaganie F06.
+\end{itemize}
+
+\textbf{\underline{Scenariusz:}}
+\begin{enumerate}
+    \item Administrator wybiera opcję zarządzania użytkownikami.
+    \item System wyświetla listę zarejestrowanych użytkowników.
+    \item Administrator wykonuje operację dodania, edycji lub usunięcia konta.
+    \item Jeśli dane są poprawne (np. brak niedozwolonych znaków): \\
+    4.1 System zapisuje zmiany w bazie danych.
+    \item W przeciwnym razie: \\
+    5.1 System informuje o błędzie i nie zapisuje zmian. \\
+    5.2 System umożliwia powrót do edycji danych użytkownika (powrót do kroku 2).
+\end{enumerate}
+
+\subsubsection*{PU08. Zarządzanie produktami}
+\textbf{\underline{Cel:}} Zarządzanie katalogiem produktów sklepu.
+
+\textbf{\underline{Warunki wstępne:}}
+\begin{itemize}
+    \item Inicjacja przez Administratora.
+    \item Administrator jest zalogowany.
+\end{itemize}
+
+\textbf{\underline{Warunki końcowe:}}
+\begin{itemize}
+    \item Katalog produktów został zaktualizowany.
+    \item Spełniono wymaganie F07.
+\end{itemize}
+
+\textbf{\underline{Scenariusz:}}
+\begin{enumerate}
+    \item Administrator wybiera produkt z listy.
+    \item System udostępnia formularz edycji produktu.
+    \item Jeśli Administrator wybierze zmianę ceny, realizowany jest PU08a. Zmiana ceny.
+    \item Jeśli Administrator wybierze zmianę opisu, realizowany jest PU08b. Zmiana opisu.
+    \item Jeśli Administrator wybierze zmianę nazwy, realizowany jest PU08c. Zmiana nazwy.
+    \item Administrator zatwierdza zmiany.
+    \item System zapisuje zmiany w bazie danych.
+\end{enumerate}
+
+\subsubsection*{PU08a. Zmiana ceny}
+\textbf{\underline{Cel:}} Zmiana ceny produktu.
+
+\textbf{\underline{Warunki wstępne:}}
+\begin{itemize}
+    \item Inicjacja przez Administratora.
+    \item PU08a jest realizowany jako rozszerzenie PU08, gdy Administrator wybierze zmianę ceny.
+\end{itemize}
+
+\textbf{\underline{Warunki końcowe:}}
+\begin{itemize}
+    \item Cena produktu została zmieniona.
+\end{itemize}
+
+\textbf{\underline{Scenariusz:}}
+\begin{enumerate}
+    \item Administrator podaje nową cenę produktu.
+    \item Administrator zatwierdza zmianę.
+    \item Jeśli cena jest poprawna (np. nieujemna): \\
+    3.1 System zapisuje nową cenę. 
+    \item W przeciwnym razie: \\
+    4.1 System informuje o błędzie. \\
+    4.2 System umożliwia ponowne podanie ceny (powrót do kroku 1).
+\end{enumerate}
+
+\subsubsection*{PU08b. Zmiana opisu}
+\textbf{\underline{Cel:}} Zmiana opisu produktu.
+
+\textbf{\underline{Warunki wstępne:}}
+\begin{itemize}
+    \item Inicjacja przez Administratora.
+    \item PU08b jest realizowany jako rozszerzenie PU08, gdy Administrator wybierze zmianę opisu.
+\end{itemize}
+
+\textbf{\underline{Warunki końcowe:}}
+\begin{itemize}
+    \item Opis produktu został zmieniony.
+\end{itemize}
+
+\textbf{\underline{Scenariusz:}}
+\begin{enumerate}
+    \item Administrator wprowadza nowy opis produktu.
+    \item Administrator zatwierdza zmianę.
+    \item Jeśli opis jest poprawny (np. nie zawiera niedozwolonych znaków): \\
+    3.1 System zapisuje nowy opis.
+    \item W przeciwnym razie: \\
+    4.1 System informuje o błędzie. \\
+    4.2 System umożliwia ponowne wprowadzenie opisu (powrót do kroku 1).
+\end{enumerate}
+
+\subsubsection*{PU08c. Zmiana nazwy}
+\textbf{\underline{Cel:}} Zmiana nazwy produktu.
+
+\textbf{\underline{Warunki wstępne:}}
+\begin{itemize}
+    \item Inicjacja przez Administratora.
+    \item PU08c jest realizowany jako rozszerzenie PU08, gdy Administrator wybierze zmianę nazwy.
+\end{itemize}
+
+\textbf{\underline{Warunki końcowe:}}
+\begin{itemize}
+    \item Nazwa produktu została zmieniona.
+\end{itemize}
+
+\textbf{\underline{Scenariusz:}}
+\begin{enumerate}
+    \item Administrator wprowadza nową nazwę produktu.
+    \item Administrator zatwierdza zmianę.
+    \item Jeśli nazwa jest poprawna (np. nie zawiera niedozwolonych znaków): \\
+    3.1 System zapisuje nową nazwę.
+    \item W przeciwnym razie: \\
+    4.1 System informuje o błędzie. \\
+    4.2 System umożliwia ponowne wprowadzenie nazwy (powrót do kroku 1).
+\end{enumerate}
+
+\subsubsection*{PU09. Zarządzanie stanem magazynu}
+\textbf{\underline{Cel:}} Kontrola i aktualizacja zapasów magazynowych.
+
+\textbf{\underline{Warunki wstępne:}}
+\begin{itemize}
+    \item Inicjacja przez Magazyniera.
+    \item Magazynier jest zalogowany.
+\end{itemize}
+
+\textbf{\underline{Warunki końcowe:}}
+\begin{itemize}
+    \item Stan magazynowy został zaktualizowany.
+    \item Spełniono wymaganie F08.
+\end{itemize}
+
+\textbf{\underline{Scenariusz:}}
+\begin{enumerate}
+    \item Magazynier wybiera opcję zarządzania magazynem.
+    \item System wyświetla listę produktów wraz z ich aktualnym stanem.
+    \item Jeśli Magazynier wybierze dodanie produktów, realizowany jest PU09a. Dodanie produktów.
+    \item Jeśli Magazynier wybierze usunięcie produktów, realizowany jest PU09b. Usunięcie produktów.
+    \item System aktualizuje stany magazynowe w bazie danych.
+\end{enumerate}
+
+\subsubsection*{PU09a. Dodanie produktów}
+\textbf{\underline{Cel:}} Zwiększenie stanu magazynowego produktów.
+
+\textbf{\underline{Warunki wstępne:}}
+\begin{itemize}
+    \item Inicjacja przez Magazyniera.
+    \item PU09a jest realizowany jako rozszerzenie PU09, gdy Magazynier wybierze dodanie produktów.
+\end{itemize}
+
+\textbf{\underline{Warunki końcowe:}}
+\begin{itemize}
+    \item Stan magazynowy został zwiększony.
+\end{itemize}
+
+\textbf{\underline{Scenariusz:}}
+\begin{enumerate}
+    \item Magazynier wybiera produkt i podaje ilość do dodania.
+    \item Magazynier zatwierdza dodanie.
+    \item Jeśli ilość jest poprawna (np. nieujemna): \\
+    3.1 System zwiększa stan magazynowy.
+    \item W przeciwnym razie: \\
+    4.1 System informuje o błędzie. \\
+    4.2 System umożliwia ponowne podanie ilości do dodania (powrót do kroku 1).
+\end{enumerate}
+
+\subsubsection*{PU09b. Usunięcie produktów}
+\textbf{\underline{Cel:}} Zmniejszenie stanu magazynowego produktów.
+
+\textbf{\underline{Warunki wstępne:}}
+\begin{itemize}
+    \item Inicjacja przez Magazyniera.
+    \item PU09b jest realizowany jako rozszerzenie PU09, gdy Magazynier wybierze usunięcie produktów.
+\end{itemize}
+
+\textbf{\underline{Warunki końcowe:}}
+\begin{itemize}
+    \item Stan magazynowy został zmniejszony.
+\end{itemize}
+
+\textbf{\underline{Scenariusz:}}
+\begin{enumerate}
+    \item Magazynier wybiera produkt i podaje ilość do usunięcia.
+    \item Magazynier zatwierdza usunięcie.
+    \item Jeśli ilość do usunięcia nie przekracza stanu magazynowego: \\
+    3.1 System zmniejsza stan magazynowy.
+    \item W przeciwnym razie: \\
+    4.1 System informuje o błędzie. \\
+    4.2 System umożliwia ponowne podanie ilości do usunięcia (powrót do kroku 1).
+\end{enumerate}
+
+\subsubsection*{PU10. Sprawdzenie stanu magazynu}
+\textbf{\underline{Cel:}} Weryfikacja dostępności produktów w magazynie.
+
+\textbf{\underline{Warunki wstępne:}}
+\begin{itemize}
+    \item Inicjacja przez Magazyniera.
+    \item Magazynier ma dostęp do systemu.
+\end{itemize}
+
+\textbf{\underline{Warunki końcowe:}}
+\begin{itemize}
+    \item Wyświetlono stan magazynowy produktów.
+    \item Spełniono wymaganie F09.
+\end{itemize}
+
+\textbf{\underline{Scenariusz:}}
+\begin{enumerate}
+    \item Magazynier wybiera produkt lub grupę produktów.
+    \item System pobiera aktualny stan magazynowy.
+    \item Jeśli produkt istnieje w magazynie: \\
+    3.1 System wyświetla jego stan.
+    \item W przeciwnym razie: \\
+    4.1 System informuje o braku produktu w magazynie.
+\end{enumerate}
+
+\subsection{Wymagania niefunkcjonalne}
+
+\subsubsection{Wymagania dotyczące ergonomii i efektywności działania}
+Interfejs jest przeznaczony do obsługi w przeglądarce i dostosowuje układ
+do wąskich ekranów. Formularze opisują oczekiwany format i ograniczenia
+pól, tabele na małych ekranach mogą przewijać się poziomo, a komunikaty
+informują o wyniku operacji. Wymagania dotyczące wydajności i pojemności
+zostały wyszczególnione osobno; nie są potwierdzone pomiarami.
+
+\subsubsection{Wymagania dotyczące bezpieczeństwa systemu}
+System ma ograniczać dostęp do funkcji zależnie od roli, nie ujawniać
+haseł w postaci jawnej, chronić operacje formularzy tokenem CSRF oraz
+parametryzować zapytania SQL. Dane logowania do bazy przekazywane są
+zmiennymi środowiskowymi. Wersja uruchomieniowa jest lokalna; nie
+zaprojektowano publicznego wdrożenia z HTTPS ani zewnętrznego operatora
+płatności.
+
+\subsubsection{Inne wymagania}
+W pierwotnym opisie wymagań zapisano cele N01--N06. Ich stan należy
+interpretować w świetle bieżącej implementacji, a nie jako gwarancję
+niezmierzonych limitów:
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.2cm}
+                  >{\raggedright\arraybackslash}p{7.8cm}
+                  >{\raggedright\arraybackslash}p{4.2cm}}
+\caption{Wymagania niefunkcjonalne z pierwotnego opisu}\label{tab:nfr}\\
+\toprule
+\textbf{ID} & \textbf{Wymaganie} & \textbf{Ocena realizacji}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Wymaganie} & \textbf{Ocena realizacji}\\
+\midrule
+\endhead
+N01 & Lokalne przetwarzanie i przechowywanie danych, bez dostępu z LAN lub
+Internetu. & Serwer wiąże się z loopback; DB domyślnie localhost. Nie jest to
+konfiguracja wdrożeniowa odporna na zmianę ustawień.\\
+N02 & Trwałe rejestrowanie wszystkich działań użytkownika na danych. &
+Wybrane operacje zapisywane są w \texttt{LogAudytu}; pełny audyt każdego
+odczytu i zapisu nie jest zaimplementowany.\\
+N03 & Administrator może wykonywać wszystkie działania Klienta. &
+Administrator korzysta z funkcji klienta w aplikacji.\\
+N04 & Tylko Administrator zarządza użytkownikami i produktami. &
+Operacje te są chronione kontrolą roli administratora.\\
+N05 & Obsługa maksymalnie 20\,000 produktów i użytkowników oraz jednej
+osoby jednocześnie. & Limitów nie zmierzono; serwer ma pulę wątków, więc nie
+narzuca modelu pojedynczego żądania.\\
+N06 & Archiwizacja i płynny dostęp do historii co najmniej 100\,000
+zrealizowanych zamówień oraz zgłoszeń. & Brak testów obciążeniowych,
+archiwizacji i pomiarów dla tego limitu.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Wykorzystane technologie i narzędzia}
+\begin{itemize}
+    \item Java (projekt ustawia poziom kompilacji 24; aplikację uruchamiano
+    lokalnie w środowisku JDK).
+    \item Maven do budowania projektu i uruchamiania testów.
+    \item MariaDB/MySQL jako relacyjny serwer bazy danych i MariaDB
+    Connector/J 3.4.1 jako sterownik JDBC.
+    \item Wbudowany \texttt{com.sun.net.httpserver.HttpServer}; projekt nie
+    używa Apache Tomcat.
+    \item JUnit Jupiter 5.10.2 do testów jednostkowych.
+    \item XAMPP może dostarczać lokalną usługę MySQL/MariaDB; IntelliJ IDEA
+    służy do uruchomienia klasy \texttt{Widok.WebServer}.
+\end{itemize}
+
+\subsection{Przyjęte założenia projektowe}
+\begin{enumerate}
+    \item Rejestracja przez formularz tworzy konto Klienta; konta
+    Administratora i Magazyniera tworzy Administrator albo przygotowuje
+    operator bazy.
+    \item Koszyk jest utrwalony dla zalogowanego użytkownika.
+    \item Zamówienie powstaje przed płatnością, ma status początkowy
+    \texttt{NOWE}, a zapas zostaje zmniejszony podczas jego utworzenia.
+    \item Płatność jest symulacją lokalną. Nie ma integracji PayU ani
+    potwierdzeń e-mail.
+    \item Anulowanie jest dozwolone tylko dla własnego, nieopłaconego
+    zamówienia i w jednej transakcji przywraca zapas.
+    \item Zwroty i reklamacje można zgłosić dopiero po zarejestrowaniu odbioru.
+    \item Kwoty prezentowane są w PLN; wybór waluty z pierwotnego szkicu
+    pozostaje wymaganiem do ewentualnej przyszłej implementacji.
+\end{enumerate}
+
+\section{Projekt systemu}
+
+\subsection{Projekt bazy danych}
+\subsubsection{Analiza rzeczywistości i uproszczony model konceptualny}
+W analizowanej rzeczywistości sklep utrzymuje katalog produktów i kategorii,
+przypisuje konta klientom oraz obsługuje złożone zamówienia. Koszyk jest
+związany z użytkownikiem, a zamówienie składa się z wielu pozycji. Każda
+pozycja wiąże jeden produkt z zamówieniem, zawiera ilość i cenę z chwili
+zakupu. Odbiór zamówienia rozpoczyna termin na zgłoszenie zwrotu lub
+reklamacji. Reklamacja ma powód i status decyzji, a zwrot jest osobnym
+zgłoszeniem. Historia aktywności jest zapisywana w dzienniku audytu.
+
+Uproszczenie modelu: waluta jest stała (PLN), płatność jest symulowana,
+a system nie modeluje przewoźnika, faktur, stanów zwrotu środków ani
+zewnętrznego operatora płatności.
+
+{\sloppy
+Głównymi encjami bazy są \texttt{Uzytkownicy}, \texttt{Produkty},
+\texttt{Kategoria}, \texttt{Koszyk}, \texttt{KoszykProdukty},
+\texttt{Zamowienia}, \texttt{Pozycje\allowbreak{}Zamowienia}, \texttt{Zwroty},
+\texttt{Reklamacje} i \texttt{LogAudytu}.\par}
+
+Klucz obcy łączy pozycję zamówienia
+z zamówieniem i produktem; zgłoszenie odnosi się do pozycji zamówienia.
+W pozycji zamówienia zapisywana jest cena z chwili zakupu, dzięki czemu
+późniejsza zmiana ceny produktu nie zmienia wartości historycznej transakcji.
+
+\begin{table}[H]
+\centering
+\caption{Najważniejsze tabele i ich przeznaczenie}
+\label{tab:tables}
+\begin{tabular}{p{4cm} p{9cm}}
+\toprule
+\textbf{Tabela} & \textbf{Przechowywane dane}\\
+\midrule
+\texttt{Uzytkownicy} & Login, skrót hasła i rola konta.\\
+\texttt{Produkty}, \texttt{Kategoria} & Katalog, ceny, opisy, marki i bieżący stan.\\
+\texttt{Koszyk}, \texttt{KoszykProdukty} & Trwała zawartość koszyka klienta.\\
+\texttt{Zamowienia} & Właściciel, daty, status, e-mail i adres dostawy.\\
+\texttt{PozycjeZamowienia} & Produkt, ilość i cena jednostkowa z chwili zamówienia.\\
+\texttt{Zwroty}, \texttt{Reklamacje} & Zgłoszenia przypisane do pozycji zamówienia.\\
+\texttt{LogAudytu} & Użytkownik, opis operacji i czas jej zapisania.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Model logiczny i normalizacja}
+Relacje są realizowane przez klucze główne i obce. Kategorie są wydzielone
+z tabeli produktów, a koszyk oraz zamówienie mają osobne tabele pozycji,
+co ogranicza powielanie informacji o produkcie. Zwroty i reklamacje
+odnoszą się do konkretnej pozycji zamówienia, a nie do tekstowej kopii
+produktu. Historyczna cena jednostkowa jest zapisywana w
+\texttt{PozycjeZamowienia}; pozwala to odtworzyć wartość zakupionego towaru
+po zmianie bieżącej ceny w katalogu.
+
+Schemat rozdziela encje odpowiadające różnym bytom biznesowym i w typowym
+zakresie odpowiada relacyjnemu modelowi z atrybutami atomowymi oraz
+zależnościami od klucza głównego. W schemacie startowym nie wszystkie
+ograniczenia wynikające z reguł biznesowych są zapisane jako deklaratywne
+\texttt{CHECK}; część walidacji jest w kodzie aplikacji lub procedurze.
+
+\subsubsection{Model fizyczny i ograniczenia integralności danych}
+Baza \texttt{sklep\_rowerowy} używa kluczy typu \texttt{INT AUTO\_INCREMENT},
+pól tekstowych \texttt{VARCHAR}/\texttt{TEXT}, ceny w typie
+\texttt{DECIMAL(10,2)} oraz daty odbioru w typie \texttt{DATE}. Login ma
+ograniczenie unikalności. Klucze obce łączą produkty z kategoriami, konta
+z koszykami i zamówieniami, pozycje z produktami i zamówieniami, a zgłoszenia
+z pozycjami. Integralność uzupełniają walidacje ilości i dat w aplikacji,
+procedura składania zamówienia oraz trigger reklamacji. Ograniczenia FK
+mogą uniemożliwić usunięcie użytkownika lub produktu powiązanego z historią.
+
+{\sloppy
+Skrypt \url{database/database/console.sql} tworzy bazowy schemat.
+Aplikacja wymaga również migracji
+\url{database/migrations/001-add-product-brand-and-complaint-reason.sql},
+która dodaje kolumnę marki produktu i powód reklamacji. Skrypt widoków tworzy
+widoki oferty, koszyka, szczegółów zamówienia, historii klienta, stanu
+magazynowego oraz reklamacji oczekujących. Procedura
+\texttt{sp\_zloz\_zamowienie} i trigger kontroli terminu reklamacji znajdują
+się w osobnych skryptach.\par}
+
+\subsubsection{Inne elementy schematu -- mechanizmy przetwarzania danych}
+Procedura \texttt{sp\_zloz\_zamowienie} rozpoczyna transakcję, odszukuje
+koszyk klienta, sprawdza jego niepustość i zapas, tworzy nagłówek zamówienia
+i pozycje, zmniejsza stan produktów oraz czyści koszyk. Handler SQL wykonuje
+\texttt{ROLLBACK} przy wyjątku i przekazuje błąd dalej. Trigger
+\texttt{trg\_reklamacja\_2\_lata} odrzuca reklamację, gdy brak daty odbioru
+lub termin dwóch lat został przekroczony. Widoki ułatwiają pobranie oferty,
+szczegółów koszyka i zamówienia, historii klienta, stanu magazynu oraz
+reklamacji oczekujących.
+
+\subsubsection{Projekt mechanizmów bezpieczeństwa na poziomie bazy danych}
+Skrypt \texttt{urzytkownicy.sql} pokazuje przykładowe konta
+\texttt{klient\_app}, \texttt{magazynier\_app} i \texttt{admin\_app}
+z odrębnymi przywilejami. Aktualny README zaleca uruchamianie aplikacji
+z \texttt{admin\_app}, który ma pełne uprawnienia do bazy; konta
+o ograniczonych rolach nie są aktualnie używane przez aplikację.
+Ograniczenia ról są sprawdzane przez warstwę aplikacji, a nie przez
+uwierzytelnienie SQL per użytkownik. Hasło do konta aplikacyjnego ma być
+ustawione przez \texttt{DB\_PASSWORD}, a nie zapisane w kodzie.
+
+\subsection{Projekt aplikacji użytkownika}
+\subsubsection{Architektura systemu}
+Warstwa prezentacji jest lokalnym serwerem HTTP w Javie opartym o klasę
+\texttt{HttpServer} z pakietu \texttt{com.sun.net.httpserver}. Widok generuje
+HTML z szablonu i obsługuje żądania GET/POST. Kontrolery kierują operacje do
+usług domenowych, model/fasada udostępnia produkty, koszyk i zamówienia,
+a \texttt{DAO} komunikuje się z MariaDB przez JDBC. Serwer korzysta z puli
+ośmiu wątków, a sesje i limity prób płatności są przechowywane w pamięci
+procesu.
+
+\subsubsection{Diagram klas aplikacji}
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        cls/.style={rectangle, draw, minimum width=3.3cm, minimum height=0.85cm,
+            align=center},
+        arr/.style={-{Stealth}, thick},
+        node distance=0.8cm and 1.2cm
+    ]
+        \node[cls] (view) {WebServer\\widok i routing};
+        \node[cls, below left=of view] (client) {KontrolerKlienta\\przypadki klienta};
+        \node[cls, below right=of view] (admin) {KontrolerAdministratora\\operacje administratora};
+        \node[cls, below=1.6cm of client] (service) {ObslugaZamowien\\logika zamówień};
+        \node[cls, below=1.6cm of admin] (facade) {EncjaFasada\\fasada modelu};
+        \node[cls, below=of facade] (dao) {DAO\\dostęp JDBC};
+        \node[cls, below=of dao] (db) {MariaDB/MySQL};
+        \draw[arr] (view) -- (client);
+        \draw[arr] (view) -- (admin);
+        \draw[arr] (client) -- (service);
+        \draw[arr] (admin) -- (service);
+        \draw[arr] (service) -- (facade);
+        \draw[arr] (facade) -- (dao);
+        \draw[arr] (dao) -- (db);
+    \end{tikzpicture}
+    \caption{Diagram komponentów aplikacji i zależności kontrolerów}
+    \label{fig:components}
+\end{figure}
+
+\paragraph{Model domenowy.}
+Diagram przedstawia najważniejsze klasy encji i ich relacje. Zgłoszenie
+jest mapowane w bazie do pozycji konkretnego zamówienia; w modelu
+przechowuje identyfikator zamówienia i produktu oraz typ i status.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        cls/.style={rectangle, draw, align=center, text width=3.3cm,
+            minimum height=1.1cm, font=\small},
+        relation/.style={-, thick},
+        node distance=1.2cm and 1.25cm
+    ]
+        \node[cls] (user) {\textbf{Uzytkownik}\\id, login, haslo, rola};
+        \node[cls, right=of user] (cart) {\textbf{Koszyk}\\idUzytkownika, produkty};
+        \node[cls, below=of user] (order) {\textbf{Zamowienie}\\id, status, email, adres, dataOdbioru};
+        \node[cls, right=of order] (line) {\textbf{Pozycja}\\\textbf{zamówienia}\\produkt, ilość, cena};
+        \node[cls, right=of line] (product) {\textbf{Produkt}\\id, nazwa, cena, stan, marka};
+        \node[cls, below=of line] (report) {\textbf{Zgloszenie}\\typ, status, powod, data};
+        \draw[relation] (user) -- node[above]{1 : 1} (cart);
+        \draw[relation] (user) -- node[left]{1 : N} (order);
+        \draw[relation] (order) -- node[above]{1 : N} (line);
+        \draw[relation] (line) -- node[above]{N : 1} (product);
+        \draw[relation] (line) -- node[right]{1 : 0..N} (report);
+    \end{tikzpicture}
+    \caption{Uproszczony diagram klas modelu domenowego}
+    \label{fig:domain-classes}
+\end{figure}
+
+\subsubsection{Interfejs graficzny i struktura menu}
+Interfejs używa wspólnego nagłówka z nazwą sklepu i nawigacją zależną od
+roli. Gość widzi ofertę, logowanie i rejestrację. Klient ma dostęp do
+koszyka, historii i wylogowania. Administrator otrzymuje odnośniki do paneli
+produktów, użytkowników i reklamacji; Magazynier do panelu stanu magazynu.
+Treści są generowane z szablonu \texttt{oferta.html}, a arkusz
+\texttt{style.css} definiuje karty, formularze, tabele, komunikaty i układ
+dostosowany do wąskiego ekranu.
+
+\subsubsection{Projekt wybranych funkcji systemu -- diagramy}
+Poniższy diagram czynności przedstawia rzeczywisty przebieg utworzenia
+zamówienia i płatności: rejestracja zamówienia oraz zmniejszenie zapasu
+poprzedzają płatność. Niepowodzenie płatności pozostawia zamówienie w stanie
+\texttt{NOWE}, z którego Klient może ponowić próbę albo anulować zamówienie.
+
+\begin{figure}[H]
+    \centering
+    \resizebox{0.82\linewidth}{!}{%
+    \begin{tikzpicture}[
+        start/.style={circle, draw, fill=black, minimum size=7pt, inner sep=0pt},
+        action/.style={rectangle, rounded corners, draw, align=center,
+            text width=6.3cm, minimum height=0.75cm},
+        decision/.style={diamond, draw, aspect=2.2, align=center,
+            text width=3cm, inner sep=1pt},
+        end/.style={circle, draw, double, minimum size=9pt, inner sep=0pt},
+        arr/.style={-{Stealth}, thick},
+        node distance=0.7cm
+    ]
+        \node[start] (s) {};
+        \node[action, below=of s] (cart) {Klient otwiera koszyk i wybiera\\utworzenie zamówienia};
+        \node[action, below=of cart] (data) {Podaje e-mail i adres dostawy};
+        \node[decision, below=of data] (valid) {Koszyk i dane\\poprawne?};
+        \node[action, below left=0.9cm and 1.2cm of valid] (error) {Pokaż błąd;\\wróć do danych lub koszyka};
+        \node[action, below right=0.9cm and 1.2cm of valid] (save) {Transakcja: zapisz zamówienie,\\zmniejsz stan, wyczyść koszyk};
+        \node[action, below=of save] (pay) {Klient wykonuje symulowaną\\płatność};
+        \node[decision, below=of pay] (paid) {Płatność\\powiodła się?};
+        \node[action, below left=0.9cm and 1.2cm of paid] (retry) {Pozostaw status NOWE;\\ponów płatność lub anuluj};
+        \node[action, below right=0.9cm and 1.2cm of paid] (confirm) {Zmień status na OPŁACONE;\\pokaż potwierdzenie};
+        \node[end, below=of confirm] (e) {};
+        \draw[arr] (s) -- (cart);
+        \draw[arr] (cart) -- (data);
+        \draw[arr] (data) -- (valid);
+        \draw[arr] (valid) -- node[above left]{Nie} (error);
+        \draw[arr] (valid) -- node[above right]{Tak} (save);
+        \draw[arr] (save) -- (pay);
+        \draw[arr] (pay) -- (paid);
+        \draw[arr] (paid) -- node[above left]{Nie} (retry);
+        \draw[arr] (paid) -- node[above right]{Tak} (confirm);
+        \draw[arr] (confirm) -- (e);
+    \end{tikzpicture}
+    }
+    \caption{Diagram czynności PU05: utworzenie zamówienia i symulowana płatność}
+    \label{fig:activity-checkout}
+\end{figure}
+
+\paragraph{Diagram czynności PU05a -- anulowanie zamówienia.}
+Anulowanie dotyczy wyłącznie własnego zamówienia o statusie
+\texttt{NOWE}. Sprawdzenie statusu i przywrócenie zapasu wykonywane są
+transakcyjnie; status opłacony albo zrealizowany kończy przebieg błędem.
+
+\begin{figure}[H]
+    \centering
+    \resizebox{0.92\linewidth}{!}{%
+    \begin{tikzpicture}[
+        start/.style={circle, draw, fill=black, minimum size=7pt, inner sep=0pt},
+        action/.style={rectangle, rounded corners, draw, align=center,
+            text width=5.2cm, minimum height=0.7cm},
+        decision/.style={diamond, draw, aspect=2.2, align=center,
+            text width=2.8cm, inner sep=1pt},
+        end/.style={circle, draw, double, minimum size=9pt, inner sep=0pt},
+        arr/.style={-{Stealth}, thick},
+        node distance=0.65cm
+    ]
+        \node[start] (s) {};
+        \node[action, below=of s] (select) {Klient wybiera anulowanie\\z historii};
+        \node[action, below=of select] (owner) {System sprawdza właściciela\\i blokuje zamówienie};
+        \node[decision, below=of owner] (new) {Status\\NOWE?};
+        \node[action, below left=0.8cm and 1cm of new] (deny) {Odmów; nie zmieniaj\\stanu magazynowego};
+        \node[action, below right=0.8cm and 1cm of new] (restore) {Przywróć pozycje do magazynu\\i ustaw ANULOWANE};
+        \node[end, below=of restore] (done) {};
+        \draw[arr] (s) -- (select);
+        \draw[arr] (select) -- (owner);
+        \draw[arr] (owner) -- (new);
+        \draw[arr] (new) -- node[above left]{Nie} (deny);
+        \draw[arr] (new) -- node[above right]{Tak} (restore);
+        \draw[arr] (restore) -- (done);
+    \end{tikzpicture}
+    }
+    \caption{Diagram czynności PU05a: anulowanie nieopłaconego zamówienia}
+    \label{fig:activity-cancel}
+\end{figure}
+
+\subsubsection{Metoda podłączania do bazy danych -- integracja z bazą danych}
+{\sloppy
+Klasa \texttt{DAO} uzyskuje połączenie przez \texttt{DriverManager} i
+sterownik MariaDB JDBC. Konfiguracja może być podana zmiennymi
+\texttt{DB\_URL}, \texttt{DB\_USER}, \texttt{DB\_PASSWORD}; wartości domyślne
+to lokalna baza \texttt{sklep\_rowerowy} i konto \texttt{admin\_app}.
+Operacje CRUD wykorzystują \texttt{PreparedStatement}; składanie zamówienia
+wywołuje \texttt{CallableStatement} dla procedury SQL. Połączenia, polecenia
+i wyniki są zamykane przez try-with-resources. Szczegóły konfiguracji
+znajdują się w README.\par}
+
+\subsubsection{Projekt zabezpieczeń na poziomie aplikacji}
+Widoki sprawdzają rolę przed obsługą chronionych ścieżek. Wszystkie
+żądania modyfikujące dane wymagają metody POST i tokenu CSRF. Ciasteczko
+sesyjne ma atrybuty \texttt{HttpOnly} i \texttt{SameSite=Lax}; sesja jest
+przechowywana po stronie serwera i ma limit bezczynności 12 godzin.
+Hasła są haszowane PBKDF2-HMAC-SHA256 z losową solą i 210\,000 iteracjami.
+Wyjście HTML jest kodowane przed wstawieniem danych użytkownika, a formularz
+ma limit wielkości żądania.
+
+\begin{table}[H]
+\centering
+\caption{Zabezpieczenia warstwy aplikacji}
+\label{tab:app-security}
+\begin{tabular}{p{4cm} p{8.7cm}}
+\toprule
+\textbf{Mechanizm} & \textbf{Zastosowanie}\\
+\midrule
+Kontrola ról & Osobne ograniczenia dla Klienta, Administratora i Magazyniera.\\
+CSRF & Token sesyjny w formularzach POST; brak tokenu powoduje odrzucenie.\\
+Hasła & PBKDF2-HMAC-SHA256, losowa sól, stała liczba iteracji.\\
+SQL & Parametryzowane polecenia i ograniczenie praw na poziomie aplikacji.\\
+Sesje & Identyfikator losowy, pamięć procesu, HttpOnly, SameSite=Lax,
+wygaśnięcie po bezczynności.\\
+HTML & Kodowanie danych dynamicznych przed wyświetleniem.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Uzasadnienie decyzji projektowych}
+\begin{itemize}
+    \item \texttt{EncjaFasada} udostępnia jednolity interfejs dla operacji
+    produktowych, koszyka i zamówień.
+    \item \texttt{DAO} używa zapytań parametryzowanych i oddziela operacje SQL
+    od logiki przypadków użycia.
+    \item Procedura bazodanowa atomowo tworzy zamówienie i aktualizuje
+    magazyn; aplikacja sprawdza dostępność wcześniej, a procedura ponawia
+    kontrolę w bazie.
+    \item Stany magazynowe przywracane są tylko w poprawnym anulowaniu
+    nieopłaconego zamówienia.
+\end{itemize}
+
+\section{Implementacja systemu}
+
+\subsection{Realizacja bazy danych}
+
+\subsubsection{Tworzenie tabel i definiowanie ograniczeń}
+{\sloppy
+Schemat bazowy tworzy tabele kategorii, produktów, użytkowników, koszyków,
+zamówień, pozycji i zgłoszeń. Klucze główne są generowane automatycznie,
+a klucze obce utrzymują powiązania pomiędzy rekordami. Cena w pozycji
+zamówienia jest kopią ceny obowiązującej podczas zakupu. Kolumny marki
+produktu i powodu reklamacji są dodawane migracją
+\texttt{001-add-product-brand-and-complaint-reason.sql}.\par}
+
+\begin{lstlisting}[language=SQL,caption={Tabele zamówienia i pozycji zamówienia},
+label=lst:order-tables]
+CREATE TABLE Zamowienia (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    UzytkownicyId INT NOT NULL,
+    data_zamowienia DATETIME DEFAULT CURRENT_TIMESTAMP,
+    data_odbioru DATE,
+    status VARCHAR(50),
+    email VARCHAR(100),
+    adres VARCHAR(255),
+    FOREIGN KEY (UzytkownicyId) REFERENCES Uzytkownicy(id)
+);
+
+CREATE TABLE PozycjeZamowienia (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    ProduktyId INT NOT NULL,
+    ZamowieniaId INT NOT NULL,
+    ilosc INT NOT NULL,
+    cena DECIMAL(10,2) NOT NULL,
+    FOREIGN KEY (ProduktyId) REFERENCES Produkty(id),
+    FOREIGN KEY (ZamowieniaId) REFERENCES Zamowienia(id)
+);
+\end{lstlisting}
+
+\subsubsection{Implementacja mechanizmów przetwarzania danych}
+Procedura SQL odpowiada za atomową rejestrację zamówienia i zmianę stanu
+magazynu. Poniższy fragment pokazuje kontrolę koszyka oraz zakończenie
+transakcji; pełna procedura dodatkowo sprawdza zapas i przenosi pozycje.
+
+\begin{lstlisting}[language=SQL,caption={Fragment procedury składającej zamówienie},
+label=lst:order-procedure]
+DECLARE EXIT HANDLER FOR SQLEXCEPTION
+BEGIN
+    ROLLBACK;
+    RESIGNAL;
+END;
+
+START TRANSACTION;
+SELECT COUNT(*) INTO v_liczba_pozycji
+FROM KoszykProdukty
+WHERE id_koszyka = v_id_koszyka;
+
+IF v_liczba_pozycji = 0 THEN
+    SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Koszyk jest pusty';
+END IF;
+
+-- Insert order and its lines, then update stock and clear cart.
+COMMIT;
+\end{lstlisting}
+
+{\sloppy
+Trigger \texttt{trg\_reklamacja\_2\_lata} przed wstawieniem reklamacji
+odczytuje datę odbioru zamówienia i zgłasza błąd, jeżeli daty brak lub
+upłynęły ponad dwa lata. Widoki zdefiniowane w
+\url{database/database/views.sql} udostępniają zestawienia oferty,
+koszyka, szczegółów zamówienia, historii klienta, stanów i reklamacji
+oczekujących.\par}
+
+\subsubsection{Implementacja uprawnień i innych zabezpieczeń}
+Skrypt \texttt{database/database/urzytkownicy.sql} zawiera przykładowe
+konta bazy o ograniczonych przywilejach dla Klienta i Magazyniera oraz
+konto Administratora. Są to przykłady administracyjne, nie konfiguracja
+wykorzystywana przez działającą aplikację: README wymaga konta
+\texttt{admin\_app} z pełnymi uprawnieniami do schematu. Przed użyciem
+skryptów należy zmienić przykładowe hasła; właściwe hasło aplikacji jest
+ustawiane poza repozytorium przez \texttt{DB\_PASSWORD}. Role użytkowników
+sklepu kontroluje aplikacja.
+
+\subsection{Realizacja elementów aplikacji}
+
+\subsubsection{Obsługa menu}
+Aplikacja mapuje adresy HTTP na strony i operacje. Najważniejsze grupy
+adresów pokazano w tabeli; chronione operacje modyfikujące używają POST.
+
+\begin{table}[H]
+\centering
+\caption{Główne grupy adresów aplikacji}
+\label{tab:routes}
+\begin{tabular}{p{4cm} p{8.7cm}}
+\toprule
+\textbf{Adres lub grupa} & \textbf{Działanie}\\
+\midrule
+\texttt{/}, \texttt{/login}, \texttt{/rejestracja} & Oferta, logowanie,
+rejestracja.\\
+\texttt{/koszyk*}, \texttt{/zamowienie} & Koszyk i formularz tworzenia
+zamówienia.\\
+\texttt{/platnosc}, \texttt{/potwierdzenie}, \texttt{/historia} & Symulacja
+płatności, potwierdzenie i historia Klienta.\\
+\texttt{/zgloszenie/*} & Zgłoszenie zwrotu lub reklamacji.\\
+\texttt{/admin/*} & Zarządzanie produktami, kontami, reklamacjami
+i rejestracją odbioru.\\
+\texttt{/magazyn*} & Podgląd i aktualizacja stanów przez Magazyniera.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Walidacja i filtracja danych}
+Parametry żądań są dekodowane jako \texttt{application/x-www-form-urlencoded}.
+Serwer ogranicza wielkość formularza do 16\,384 bajtów. Identyfikatory
+i ilości muszą być dodatnimi liczbami całkowitymi; cena i stan nie mogą
+być ujemne. E-mail zamówienia jest sprawdzany wyrażeniem regularnym.
+Oferta jest filtrowana po kategorii i maksymalnej cenie, a fraza wyszukiwania
+jest porównywana z nazwą, opisem i marką. Zapytania SQL używają parametrów,
+nie łańcuchowego składania wartości od użytkownika.
+
+\subsubsection{Implementacja interfejsu dostępu do bazy danych}
+Interfejs \texttt{IDAO} opisuje operacje persystencji, klasa \texttt{DAO}
+wykonuje je w JDBC, a \texttt{EncjaFasada} spina dostęp do produktów,
+koszyka i zamówień. Połączenie pochodzi ze zmiennych środowiskowych.
+Poniższy fragment pokazuje przekazanie konfiguracji do sterownika bez
+umieszczania danych uwierzytelniających w kodzie:
+
+\begin{lstlisting}[language=Java,caption={Utworzenie połączenia JDBC},
+label=lst:jdbc]
+String url = System.getenv("DB_URL");
+String user = System.getenv("DB_USER");
+String pass = System.getenv("DB_PASSWORD");
+if (url == null || url.isBlank())
+    url = "jdbc:mariadb://localhost:3306/sklep_rowerowy";
+if (user == null || user.isBlank())
+    user = "admin_app";
+if (pass == null || pass.isBlank())
+    throw new IllegalStateException("Ustaw DB_PASSWORD");
+return DriverManager.getConnection(url, user, pass);
+\end{lstlisting}
+
+\subsubsection{Implementacja wybranych funkcjonalności systemu}
+\paragraph{Rejestracja, logowanie i role.}
+Rejestracja tworzy użytkownika z rolą klienta. Klasa
+\texttt{ObslugaKonta} weryfikuje wymagane pola i niepowtarzalność loginu.
+Hasła są haszowane przez \texttt{PasswordHasher}; przy poprawnym logowaniu
+może zostać zmigrowane wcześniejsze hasło zapisane w postaci jawnej.
+Sesja jest identyfikowana ciasteczkiem \texttt{SKLEP\_SESSION} i ma limit
+bezczynności 12 godzin. Rola jest sprawdzana przed obsługą stron
+administratora i magazyniera.
+
+\paragraph{Koszyk, zamówienie i płatność.}
+Koszyk jest utrwalany w tabelach koszyka i powiązany z użytkownikiem.
+Podczas tworzenia zamówienia kontroler buduje encję zamówienia z klientem,
+adresem, e-mailem i pozycjami. DAO przekazuje dane do procedury
+\texttt{sp\_zloz\_zamowienie}. Procedura w jednej transakcji sprawdza koszyk
+i zapas, zapisuje nagłówek oraz pozycje z ceną zakupu, odejmuje towar
+od stanu i usuwa zawartość koszyka. Przy błędzie SQL transakcja jest
+wycofywana.
+
+Płatność nie jest transakcją zewnętrzną. Dla własnego zamówienia o statusie
+\texttt{NOWE} aplikacja weryfikuje adres e-mail, a następnie zmienia status
+na \texttt{oplacone}. Po udanej zmianie statusu przeglądarka przechodzi na
+stronę potwierdzenia. Aplikacja ogranicza liczbę prób płatności do trzech
+w pamięci bieżącej sesji.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        lifeline/.style={dashed, thick},
+        msg/.style={-{Stealth}, thick},
+        participant/.style={draw, rounded corners, align=center,
+            minimum width=2.6cm, minimum height=0.8cm},
+        node distance=1.15cm and 0.6cm
+    ]
+        \node[participant] (client) {Klient};
+        \node[participant, right=of client] (web) {WebServer};
+        \node[participant, right=of web] (service) {Obsluga\\Zamowien};
+        \node[participant, right=of service] (dao) {DAO /\\procedura SQL};
+        \node[participant, right=of dao] (db) {Baza danych};
+        \draw[lifeline] (client.south) -- ++(0,-9.7);
+        \draw[lifeline] (web.south) -- ++(0,-9.7);
+        \draw[lifeline] (service.south) -- ++(0,-9.7);
+        \draw[lifeline] (dao.south) -- ++(0,-9.7);
+        \draw[lifeline] (db.south) -- ++(0,-9.7);
+        \draw[msg] ([yshift=-1cm]client.south) -- node[above]{Dodaj produkt} ([yshift=-1cm]web.south);
+        \draw[msg] ([yshift=-1.9cm]web.south) -- node[above]{zapisz koszyk} ([yshift=-1.9cm]dao.south);
+        \draw[msg] ([yshift=-2.7cm]dao.south) -- node[above]{INSERT / UPDATE} ([yshift=-2.7cm]db.south);
+        \draw[msg] ([yshift=-3.7cm]client.south) -- node[above]{POST utwórz zamówienie} ([yshift=-3.7cm]web.south);
+        \draw[msg] ([yshift=-4.5cm]web.south) -- node[above]{utworzZamowienie} ([yshift=-4.5cm]service.south);
+        \draw[msg] ([yshift=-5.3cm]service.south) -- node[above]{zapiszZamowienie} ([yshift=-5.3cm]dao.south);
+        \draw[msg] ([yshift=-6.1cm]dao.south) -- node[above]{CALL sp\_zloz\_zamowienie} ([yshift=-6.1cm]db.south);
+        \draw[msg] ([yshift=-7cm]db.south) -- node[above]{ID zamówienia} ([yshift=-7cm]dao.south);
+        \draw[msg] ([yshift=-7.8cm]web.south) -- node[above]{Formularz symulacji płatności} ([yshift=-7.8cm]client.south);
+        \draw[msg] ([yshift=-8.6cm]client.south) -- node[above]{POST płatność} ([yshift=-8.6cm]web.south);
+        \draw[msg] ([yshift=-9.4cm]web.south) -- node[above]{status OPŁACONE; przekierowanie} ([yshift=-9.4cm]client.south);
+    \end{tikzpicture}
+    \caption{Diagram sekwencji utworzenia zamówienia i symulowanej płatności}
+    \label{fig:sequence}
+\end{figure}
+
+\paragraph{Pozostałe funkcje.}
+Administrator zarządza produktami i kontami oraz podejmuje decyzję
+w sprawie reklamacji. Administrator rejestruje także datę odbioru zamówienia,
+co ustawia status \texttt{ZREALIZOWANE}. Magazynier zwiększa lub zmniejsza
+ilości produktów. Klient może zgłosić zwrot lub reklamację pozycji z odebranego
+zamówienia; system blokuje powtórne zgłoszenie tego samego rodzaju dla tej
+samej pozycji.
+
+\subsubsection{Implementacja mechanizmów bezpieczeństwa}
+Operacje zmieniające dane są przesyłane metodą POST i wymagają tokenu CSRF.
+Błędy walidacji są zwracane jako komunikat dla użytkownika. Błędy wykonania
+SQL są rejestrowane w konsoli serwera, a strona przedstawia opis błędu;
+diagnostyka połączenia może być wykonana skryptem
+\texttt{database/diagnostyka.sql}. Wybrane operacje użytkowników są zapisywane
+w \texttt{LogAudytu}.
+
+\subsubsection{Implementacja testów automatycznych}
+Automatyzacja w bieżącej gałęzi obejmuje testy jednostkowe JUnit dla
+rejestracji i logowania oraz helperów formularzy WWW. Nie ma zautomatyzowanych
+testów integracyjnych ani przeglądarkowych E2E. Ręczne skrypty SQL do
+sprawdzania widoków i przykładowych danych są materiałami pomocniczymi,
+nie elementem Maven Surefire.
+
+\section{Testowanie systemu}
+
+\subsection{Instalacja i konfigurowanie systemu}
+Przed uruchomieniem należy zainstalować JDK 24 lub nowsze i Maven, uruchomić
+lokalną usługę MariaDB/MySQL, utworzyć schemat z użyciem skryptów w
+\texttt{database/database}, wykonać migrację kolumn marki i powodu reklamacji,
+a następnie skonfigurować połączenie. Aplikacja wymaga zmiennej
+\texttt{DB\_PASSWORD}; adres i login można przekazać przez
+\texttt{DB\_URL} i \texttt{DB\_USER}. Serwer uruchamia się przez
+\texttt{Widok.WebServer}; port domyślny wynosi 8080.
+
+\begin{lstlisting}[language=bash,caption={Podstawowe polecenie uruchomienia testów},
+label=lst:maven-test]
+mvn test
+\end{lstlisting}
+
+\subsubsection{Konfigurowanie środowiska wirtualizacji}
+W bieżącym projekcie nie skonfigurowano maszyny wirtualnej ani kontenera
+Docker. Testy jednostkowe działają w lokalnym środowisku Java i nie
+wymagają usługi bazy danych. Baza do prób integracyjnych może być uruchomiona
+lokalnie, np. jako usługa XAMPP. Jeżeli na potrzeby końcowego testu zostanie
+użyta maszyna wirtualna, należy uzupełnić poniższe dane zamiast zakładać,
+że takie środowisko już istnieje:
+
+\begin{table}[H]
+\centering
+\caption{Dane środowiska wirtualnego do uzupełnienia, jeśli zostanie użyte}
+\begin{tabular}{p{5cm} p{8cm}}
+\toprule
+\textbf{Parametr} & \textbf{Wartość}\\
+\midrule
+Platforma i wersja & Do uzupełnienia / nie dotyczy obecnego uruchomienia\\
+System operacyjny gościa & Do uzupełnienia\\
+Przydzielone zasoby & Do uzupełnienia\\
+Sieć i dostęp do bazy & Do uzupełnienia\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Środowisko testowe i wdrożeniowe}
+Kod jest budowany Mavenem z kodowaniem UTF-8 i poziomem języka Java 24.
+Zależności bezpośrednie to MariaDB Connector/J 3.4.1 oraz JUnit Jupiter
+5.10.2. W środowisku testowym uruchamiane są testy jednostkowe bez połączenia
+z bazą; testy z bazą należy wykonywać na lokalnym schemacie testowym.
+W środowisku uruchomieniowym serwer WWW nasłuchuje na loopback, a baza
+domyślnie działa pod \texttt{localhost:3306}. Nie ma odrębnego środowiska
+produkcyjnego ani wdrożenia w chmurze.
+
+\subsection{Testy jednostkowe}
+Istniejące testy używają JUnit Jupiter. Wykonanie \texttt{mvn test}
+zakończyło się sukcesem. Testy nie tworzą prawdziwego połączenia z bazą:
+test obsługi kont posługuje się testowym proxy interfejsu DAO, a test
+serwera sprawdza statyczne funkcje parsowania i walidacji formularzy.
+
+\begin{table}[H]
+\centering
+\caption{Zakres istniejących testów jednostkowych}
+\label{tab:tests}
+\begin{tabular}{p{4cm} p{9cm}}
+\toprule
+\textbf{Klasa testowa} & \textbf{Przebiegi objęte testami}\\
+\midrule
+\texttt{ObslugaKontaTest} & Rejestracja przechowuje hasz; poprawne hasło
+umożliwia logowanie; błędne hasło i zajęty login są odrzucane; poprawne
+logowanie migruje stare hasło jawne do skrótu.\\
+\texttt{WebServerTest} & Ilość koszyka z formularza lub query i domyślna
+ilość; odrzucenie ilości błędnej; wybór wartości formularza; dekodowanie
+URL; aliasy pól e-mail/adresu; ustalanie ID zamówienia; komunikat błędu
+z SQLSTATE i tekstem przyczyny.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Przebieg normalny}
+Przebiegi poprawne sprawdzają rejestrację nowego użytkownika i późniejsze
+logowanie, migrację starego hasła po poprawnym logowaniu, odczyt ilości
+z formularza, odczyt adresu/e-maila z formularza lub query oraz prawidłowe
+dekodowanie znaków kodowanych w URL. Pozytywny rezultat oznacza spełnienie
+asercji JUnit.
+
+\subsubsection{Przebieg z symulacją błędu}
+Testy negatywne sprawdzają niepoprawne hasło, powielony login, ilość zero,
+wartość niebędącą liczbą, niepoprawny identyfikator zamówienia oraz błąd
+bazy zawierający SQLSTATE. W tych sytuacjach oczekiwane jest zgłoszenie
+wyjątku albo czytelnego opisu błędu, a nie odpowiedź sukcesu.
+
+\subsection{Testy integracyjne}
+W repozytorium nie ma obecnie zautomatyzowanej klasy testów integracyjnych,
+która uruchamia MariaDB i weryfikuje aplikację przez rzeczywiste DAO.
+Skrypty \texttt{testvidoki.sql}, \texttt{danetest.sql},
+\texttt{przypadki.sql} i \texttt{diagnostyka.sql} wspierają ręczne
+sprawdzenie obiektów bazy i danych. Należy odnotować wynik po ich
+uruchomieniu na skonfigurowanej bazie testowej.
+
+\subsubsection{Przebiegi testów automatycznych}
+W tej wersji brak automatycznego testu z prawdziwą bazą. Poniższa tabela
+stanowi miejsce na uzupełnienie wyniku po dodaniu takiego testu.
+
+\begin{table}[H]
+\centering
+\caption{Plan przebiegów integracyjnych}
+\begin{tabular}{p{5cm} p{5cm} p{3cm}}
+\toprule
+\textbf{Przypadek} & \textbf{Oczekiwany rezultat} & \textbf{Wynik}\\
+\midrule
+Procedura składająca zamówienie & Pozycje, zapas i koszyk zmienione atomowo &
+Do uzupełnienia\\
+Pusty koszyk lub brak zapasu & Procedura zgłasza błąd i wycofuje transakcję &
+Do uzupełnienia\\
+Anulowanie zamówienia & Tylko własne NOWE; przywrócenie ilości w magazynie &
+Do uzupełnienia\\
+Widoki i trigger reklamacji & Zgodne dane widoków; odrzucenie reklamacji po
+terminie & Do uzupełnienia\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Przykłady testów manualnych}
+Po przygotowaniu bazy należy sprawdzić obecność migracji, procedury,
+triggera i widoków, uruchomić procedurę na zamówieniu testowym, porównać
+stan produktu przed i po zamówieniu oraz skontrolować wycofanie transakcji
+po wymuszeniu błędu. Skrypt diagnostyczny jest tylko do odczytu; pokazuje
+brakujące kolumny i obiekty, parametry procedury oraz konto aktualnego
+połączenia.
+
+\screenshotplaceholder{Wynik uruchomienia skryptu diagnostycznego bazy}
+\screenshotplaceholder{Wynik ręcznego testu procedury i widoków}
+
+\subsection{Testy funkcjonalne i akceptacyjne E2E}
+Automatyczne testy E2E w przeglądarce nie są częścią aktualnego repozytorium.
+Poniższe przebiegi można wykonać ręcznie na lokalnej instalacji, korzystając
+z kont testowych i danych, których nie należy używać na rzeczywistej bazie.
+
+\subsubsection{Przebiegi testów automatycznych}
+Na dzień przygotowania dokumentu nie ma zautomatyzowanego przebiegu
+przeglądarkowego. Po jego dodaniu należy osobno raportować uruchomienie
+całego scenariusza oraz rezultat każdego kroku. Nie należy utożsamiać
+testów jednostkowych parserów z testem E2E.
+
+\subsubsection{Przykłady testów manualnych}
+\begin{enumerate}
+    \item Gość otwiera ofertę, wyszukuje produkt i filtruje kategorię oraz
+    cenę.
+    \item Gość rejestruje konto, loguje się, dodaje produkt i sprawdza,
+    czy koszyk zachowuje zawartość po ponownym wejściu.
+    \item Klient tworzy zamówienie, weryfikuje jego status \texttt{NOWE},
+    wykonuje symulowaną płatność i sprawdza potwierdzenie.
+    \item Klient sprawdza, że nieopłacone zamówienie można anulować,
+    a anulowanie przywraca ilość produktu; próba anulowania opłaconego
+    zamówienia powinna zostać odrzucona.
+    \item Administrator zapisuje odbiór, a Klient próbuje zgłosić zwrot
+    i reklamację w terminie oraz po terminie.
+    \item Administrator tworzy lub aktualizuje produkt i konto; Magazynier
+    zmienia stan zapasu.
+\end{enumerate}
+
+\screenshotplaceholder{Oferta z wyszukiwaniem i filtrami}
+\screenshotplaceholder{Koszyk oraz formularz tworzenia zamówienia}
+\screenshotplaceholder{Historia zamówień i status płatności}
+\screenshotplaceholder{Potwierdzenie opłaconego zamówienia}
+\screenshotplaceholder{Panel administratora lub magazyniera}
+
+\subsection{Testowanie mechanizmów bezpieczeństwa}
+Testy bezpieczeństwa nie są obecnie zautomatyzowane. Do wykonania pozostaje
+sprawdzenie: odmowy dostępu do panelu Administratora i Magazyniera dla
+nieuprawnionych ról; odrzucenia formularza POST bez tokenu CSRF; braku
+możliwości przeglądania/anulowania cudzego zamówienia; poprawnego kodowania
+danych wejściowych w HTML; używania parametrów SQL; braku sekretów w
+repozytorium i poprawnego działania PBKDF2. Wyniki należy uzupełnić po
+rzeczywistym wykonaniu przypadków.
+
+\begin{table}[H]
+\centering
+\caption{Lista kontrolna testów bezpieczeństwa}
+\begin{tabular}{p{7.5cm} p{5.5cm}}
+\toprule
+\textbf{Próba} & \textbf{Wynik wykonania}\\
+\midrule
+Odmowa dostępu do tras administratora/magazyniera & Do uzupełnienia\\
+Odrzucenie formularza bez tokenu CSRF & Do uzupełnienia\\
+Odmowa dostępu do zamówienia innego użytkownika & Do uzupełnienia\\
+Kodowanie treści HTML i parametryzacja SQL & Do uzupełnienia\\
+Weryfikacja konfiguracji sekretów poza repozytorium & Do uzupełnienia\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Inne testy}
+Nie wykonano pomiarów wydajności dla wymagań 20\,000 produktów/użytkowników
+i 100\,000 zamówień. Nie wykonano też testów przeglądarkowych na zestawie
+różnych przeglądarek. Interfejs zawiera reguły responsywne CSS, ale nie
+stanowią one dowodu poprawności na wszystkich urządzeniach.
+
+\begin{table}[H]
+\centering
+\caption{Miejsce na wyniki testów wydajności i zgodności przeglądarek}
+\begin{tabular}{p{4cm} p{4cm} p{4cm}}
+\toprule
+\textbf{Rodzaj testu} & \textbf{Środowisko / przeglądarka} & \textbf{Wynik}\\
+\midrule
+Pomiar wyszukiwania oferty & Do uzupełnienia & Do uzupełnienia\\
+Historia dużego zbioru zamówień & Do uzupełnienia & Do uzupełnienia\\
+Układ na ekranie mobilnym & Do uzupełnienia & Do uzupełnienia\\
+Przeglądarka desktopowa & Do uzupełnienia & Do uzupełnienia\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Wnioski z testów}
+Weryfikacja automatyczna obejmuje logikę kont i wybrane funkcje parsowania
+żądania. Uruchomienie \texttt{mvn test} zakończyło się powodzeniem.
+Nie potwierdza to jednak działania procedur, triggerów i zapytań na
+rzeczywistej bazie, ani pełnego scenariusza zakupowego w przeglądarce.
+Testy integracyjne, akceptacyjne, bezpieczeństwa, wydajności oraz testy
+na różnych przeglądarkach pozostają do wykonania; ich wyniki należy wpisać
+w przygotowanych tabelach i uzupełnić o zrzuty ekranu.
+
+\section{Podsumowanie}
+Projekt realizuje lokalny przepływ zakupowy obejmujący ofertę, trwały koszyk,
+utworzenie zamówienia, aktualizację magazynu, symulowaną płatność i
+potwierdzenie. Dostępne są także zarządzanie kontami i produktami, historia
+zamówień, odbiór, zwroty oraz reklamacje. Wykorzystanie procedury transakcyjnej
+zapewnia atomowe zapisanie zamówienia i zmianę stanu zapasów.
+
+Zakres pozostający poza obecną implementacją obejmuje rzeczywistą integrację
+płatniczą, wysyłkę wiadomości e-mail, zmianę waluty oraz automatyczne testy
+integracyjne z bazą. Należy uzupełnić wyniki przyszłych testów i wstawić
+zrzuty ekranu w oznaczonych miejscach. Pola strony tytułowej również wymagają
+uzupełnienia.
+
+\section*{Literatura}
+\addcontentsline{toc}{section}{Literatura}
+\begin{enumerate}
+    \item Dokumentacja projektu \texttt{Krzyzak321/IO}, gałąź
+    \texttt{feature/ui-mysql-tests}: plik \texttt{README.md}, źródła
+    \texttt{src/}, skrypty \texttt{database/} i testy \texttt{test/}.
+    \item Apache Software Foundation, dokumentacja Maven:
+    \url{https://maven.apache.org/guides/}.
+    \item MariaDB Foundation, dokumentacja sterownika MariaDB Connector/J:
+    \url{https://mariadb.com/docs/server/connect/programming-languages/java/}.
+    \item Oracle, dokumentacja Java SE:
+    \url{https://docs.oracle.com/en/java/}.
+    \item JUnit, dokumentacja JUnit 5:
+    \url{https://junit.org/junit5/docs/current/user-guide/}.
+\end{enumerate}
+
+\end{document}
